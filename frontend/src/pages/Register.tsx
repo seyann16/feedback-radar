@@ -62,7 +62,7 @@ const Register: React.FC = () => {
         {/* Logo/Header */}
         <div className="text-center mb-8">
           <div className="flex items-center gap-2">
-            <Radar className="w-6 h-6 mr-2" />
+            <Radar className="w-8 h-8 mr-2" />
             <h1 className="text-4xl font-bold text-slate-900 mb-2">
               Join Feedback Radar
             </h1>
