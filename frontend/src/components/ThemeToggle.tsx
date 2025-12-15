@@ -22,7 +22,7 @@ const ThemeToggle: React.FC = () => {
         {/* Icons */}
         <span className="absolute inset-0 flex items-center justify-center">
           {darkMode ? (
-            <Moon className="h-5 w-5 text-slate-800" />
+            <Moon className="h-5 w-5 text-slate-500" />
           ) : (
             <Sun className="h-5 w-5 text-yellow-500" />
           )}
@@ -31,7 +31,7 @@ const ThemeToggle: React.FC = () => {
 
       {/* Background Gradient for Visual Feedback */}
       <span className={`absolute inset-0 rounded-full transition-opacity duration-300
-          ${darkMode ? 'bg-linear-to-r from-slate-800 to-slate-900 opacity-100'
+          ${darkMode ? 'bg-linear-to-r from-slate-800 to-slate-900 opacity-0'
             : 'bg-linear-to-r from-blue-400 to-yellow-300 opacity-0'
           }
         `}
