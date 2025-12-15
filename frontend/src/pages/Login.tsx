@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../stores/useAuthStore";
 import axiosInstance from "../lib/axiosInstance";
 import { Radar } from "lucide-react";
+import { useUIStore } from "../stores/useUIStore";
 
 type LoginFormData = {
   email: string;
@@ -27,10 +28,19 @@ const Login: React.FC = () => {
 
     try {
       const response = await axiosInstance.post('/login', data);
-      const { token, user, workspaces } = response.data;
+      const { token, user, workspaces, current_workspace } = response.data;
 
       // Update auth store
       login(token, user, workspaces);
+
+      // Show welcome toast
+      const { addToast } = useUIStore.getState();
+      addToast({
+        type: 'success',
+        title: 'Welcome back!',
+        message: `You're now logged in to ${current_workspace?.name || 'your workspace'}`,
+        duration: 5000,
+      });
 
       // Navigate to intended destination or dashboard
       navigate(from, { replace: true });
