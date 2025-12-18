@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TestItem extends WorkspaceModel
-{
+{   
+    use HasFactory;
+
     protected $fillable = ['name', 'data'];
 
     // This model automatically gets:
