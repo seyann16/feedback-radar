@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Workspace;
 
 class WorkspaceScope implements Scope
 {
@@ -23,7 +24,9 @@ class WorkspaceScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        $workspace_id = app('currentWorkspaceId');
+        $workspace_id = app()->bound(abstract: 'currentWorkspaceId')
+            ? app('currentWorkspaceId')
+            : null;
 
         if (!$workspace_id) {
             // Log as a security incident - no workspace context!
@@ -37,8 +40,11 @@ class WorkspaceScope implements Scope
             return;
         }
 
-        // Apply workspace filter
-        $builder->where($model->getTable() . 'workspace_id', $workspace_id);
+        if ($model instanceof Workspace) {
+            $builder->where($model->qualifyColumn('id'), $workspace_id);
+        } else {
+            $builder->where($model->qualifyColumn('workspace_id'), $workspace_id);
+        }
     }
 
     /**
