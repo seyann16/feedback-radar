@@ -35,8 +35,11 @@ abstract class WorkspaceModel extends Model
      * new records
      */
     protected function getCurrentWorkspaceId()
-    {
-        return app('currentWorkspaceId');
+    {   
+        // Fix: check if bound before retrieving
+        return app()->bound('currentWorkspaceId')
+            ? app('currentWorkspaceId')
+            : null;
     }
 
     /**
