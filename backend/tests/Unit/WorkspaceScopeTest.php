@@ -5,9 +5,22 @@ namespace Tests\Unit;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\TestItem;
-use App\Scopes\WorkspaceScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
+use Tests\TestCase;
+
+uses(TestCase::class);
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Schema::create('test_items', function (Blueprint $table) {
+        $table->id();
+        $table->string('name');
+        $table->foreignId('workspace_id')->nullable();
+        $table->timestamps();
+    });
+});
 
 test('workspace scope automatically filters queries by workspace_id', function () {
     // Arrange: Create two workspaces and test items
