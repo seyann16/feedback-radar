@@ -7,10 +7,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Scopes\WorkspaceScope;
 
 class Workspace extends Model
 {
     use HasFactory, SoftDeletes;
+
+    // Fix: Apply scope for this model
+    protected static function booted()
+    {
+        static::addGlobalScope(new WorkspaceScope);
+    }
     /**
      * The attributes that are mass assignable.
      * 

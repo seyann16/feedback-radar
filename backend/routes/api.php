@@ -10,7 +10,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 // Protected Routes (authentication required)
-Route::middleware(['auth:sanctum'])->group(function (){
+Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Test route to verify authentication
@@ -45,4 +45,18 @@ Route::middleware(['auth:sanctum'])->group(function (){
 
     // Update workspace
     Route::put('/workspaces/{id}', [WorkspaceController::class, 'update']);
+
+    // Test endpoint for multi-tenant isolation testing
+    Route::get('/test-items', function () {
+        $items = \App\Models\TestItem::all();
+        return response()->json($items);
+    });
+
+    Route::post('/test-items', function (Request $request) {
+        $item = \App\Models\TestItem::create([
+            'name' => $request->name,
+            'data' => $request->data,
+        ]);
+        return response()->json($item, 201);
+    });
 });
