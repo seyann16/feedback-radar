@@ -11,6 +11,7 @@ import { useUIStore } from "./stores/useUIStore";
 import { useWorkspaceStore } from './stores/useWorkspaceStore';
 import TopBar from "./components/TopBar";
 import Sidebar from "./components/Sidebar";
+import Upload from "./pages/Upload";
 
 // Create React Query client
 const queryClient = new QueryClient({
@@ -201,6 +202,16 @@ const App: React.FC = () => {
               element={
                 <ProtectedRoute>
                   <DashboardPlaceholder />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Upload Route */}
+            <Route
+              path="/upload"
+              element={
+                <ProtectedRoute>
+                  <Upload />
                 </ProtectedRoute>
               }
             />
