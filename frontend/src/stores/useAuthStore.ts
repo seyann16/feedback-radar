@@ -96,7 +96,7 @@ export const useAuthStore = create(subscribeWithSelector(persist<AuthState, [], 
           workspaceStore.setWorkspaces(response.data.workspaces);
 
           // Ensure we a current workspace
-          if (!workspaceStore.currentWorkspace && response.data.workspaces.lengt > 0) {
+          if (!workspaceStore.currentWorkspace && response.data.workspaces.length > 0) {
             workspaceStore.setCurrentWorkspace(response.data.workspaces[0]);
           }
         }
