@@ -86,7 +86,7 @@ class User extends Authenticatable
      */
     public function ownedWorkspaces(): HasMany
     {
-        return $this->hasMany(Workspace::class, 'owner_id');
+        return $this->hasMany(Workspace::class, 'owner_id')->withoutGlobalScopes();
     }
 
     /**
@@ -95,6 +95,7 @@ class User extends Authenticatable
     public function workspaces(): BelongsToMany
     {
         return $this->belongsToMany(Workspace::class, 'workspace_user', 'user_id', 'workspace_id')
-            ->withPivot('role');
+            ->withPivot('role')
+            ->withoutGlobalScopes();
     }
 }
