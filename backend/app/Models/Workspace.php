@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Scopes\WorkspaceScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use App\Scopes\WorkspaceScope;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class Workspace extends Model
 {
@@ -99,5 +101,119 @@ class Workspace extends Model
     public function hasExceededAiQuota(int $dailyLimit = 100): bool
     {
         return $this->ai_calls_today >= $dailyLimit;
+    }
+
+    /**
+     * Decrement AI calls with atomic lock to prevent race conditions.
+     * 
+     * @param int $amount Amount to decrement (default: 1)
+     * @return bool True if successful, false if quota would be exceeded
+     */
+    public function decrementAiCalls(int $dailyLimit = 100): bool
+    {
+        // Use database transaction with row lock
+        return DB::transaction(function () use ($dailyLimit) {
+            // Lock the row for update
+            $workspace = self::where('id', $this->id)
+                ->lockForUpdate()
+                ->first();
+
+            // Check if decrement would go below 0
+            if ($workspace->ai_calls_today >= $dailyLimit) {
+                return false;
+            }
+
+            // Perform increment usage
+            $workspace->increment('ai_calls_today');
+
+            return true;
+        });
+    }
+
+    /**
+     * Reset daily ai quota.
+     * Called by schedules command at midnight.
+     */
+    public function resetAiQuota(): void
+    {
+        $this->update(['ai_calls_today' => 0]);
+
+        Log::info('AI quota reset', [
+            'workspace_id' => $this->id,
+            'name' => $this->name,
+        ]);
+    }
+
+    /**
+     * Get remaining AI calls for today.
+     */
+    public function getRemainingAiCalls(): int
+    {
+        $dailyLimit = 100;
+        return max(0, $dailyLimit - $this->ai_calls_today);
+    }
+
+    /**
+     * Check if workspace can make AI call.
+     */
+    public function canMakeAiCall(): bool
+    {
+        return $this->getRemainingAiCalls() > 0;
+    }
+
+    /**
+     * Make AI call with quota check.
+     * 
+     * @param callable $aiCall Function that makes the actual AI call
+     * @return mixed Result of AI call or null if quota exceeded
+     */
+    public function makeAiCall(callable $aiCall) 
+    {
+        if (!$this->canMakeAiCall()) {
+            Log::warning('AI quota exceeded', [
+                'workspace_id' => $this->id,
+                'ai_calls_today' => $this->ai_calls_today,
+            ]);
+            return null;
+        }
+
+        // Decrement quota atomically
+        if (! $this->decrementAiCalls()) {
+            return null;
+        }
+
+        // Record usage
+        UsageRecord::recordAiCall($this->id, 'ai_call_made');
+
+        // Make the AI call
+        try {
+            $result = $aiCall();
+
+            Log::info('AI call successful', [
+                'workspace_id' => $this->id,
+                'remaining_calls' => $this->getRemainingAiCalls(),
+            ]);
+
+            return $result;
+        } catch (\Exception $e) {
+            // If ai call fails, refund the quota
+            // $this->incrementAiCalls();
+            Log::error('AI call failed', [
+                'workspace_id' => $this->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            DB::transaction(function () {
+                $workspace = self::where('id', $this->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($workspace->ai_calls_today > 0) {
+                    $workspace->decrement('ai_calls_today');
+                }
+            });
+            
+            throw $e;
+        }
     }
 }
