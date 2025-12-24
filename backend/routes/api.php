@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\UploadController;
 
 // Public auth routes (no authentication required)
 Route::post('/register', [AuthController::class, 'register']);
@@ -59,4 +60,13 @@ Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
         ]);
         return response()->json($item, 201);
     });
+
+    // Upload CSV file
+    Route::post('/workspaces/{workspaceId}/upload-csv', [UploadController::class, 'uploadCsv']);
+
+    // Get upload status
+    Route::get('/workspaces/{workspaceId}/upload-status/{jobId}', [UploadController::class, 'uploadStatus']);
+
+    // Get recent uploads
+    Route::get('/workspaces/{workspaceId}/recent-uploads', [UploadController::class, 'recentUploads']);
 });
