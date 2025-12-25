@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum FeeedbackSentiment: string
+enum FeedbackSentiment: string
 {
     // Define the allowed values
     case POSITIVE = 'positive';
