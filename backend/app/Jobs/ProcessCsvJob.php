@@ -5,6 +5,8 @@ namespace App\Jobs;
 use App\Models\Workspace;
 use App\Models\FeedbackItem;
 use App\Jobs\DeleteUploadedFile;
+use App\Jobs\ProcessFeedbackItem;
+use App\Scopes\WorkspaceScope;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -77,7 +79,8 @@ class ProcessCsvJob implements ShouldQueue
         }
 
         // Get workspace
-        $workspace = Workspace::find($this->workspaceId);
+        // BUG FIX: Removed global scoping
+        $workspace = Workspace::withoutGlobalScope(WorkspaceScope::class)->find($this->workspaceId);
         if (!$workspace) {
             Log::error('Workspace not found', ['workspace_id' => $this->workspaceId]);
             $this->fail(new Exception("Workspace not found: {$this->workspaceId}"));
@@ -124,8 +127,6 @@ class ProcessCsvJob implements ShouldQueue
             $rowCount = 0;
             $processedCount = 0;
             $failedCount = 0;
-            $chunkSize = 50;
-            $batchData = [];
 
             // Process CSV in chunks
             while (($row = fgetcsv($file)) !== false) {
@@ -134,7 +135,8 @@ class ProcessCsvJob implements ShouldQueue
                 try {
                     $data = $this->processCsvRow($row, $headers, $textColumnIndex, $workspace);
                     if ($data) {
-                        $batchData[] = $data;
+                        $feedbackItem = FeedbackItem::create($data);
+                        ProcessFeedbackItem::dispatch($feedbackItem->id, $workspace->id);
                         $processedCount++;
                     }
                 } catch (Exception $e) {
@@ -145,31 +147,6 @@ class ProcessCsvJob implements ShouldQueue
                     ]);
                     $failedCount++;
                 }
-
-                if (count($batchData) >= $chunkSize) {
-                    FeedbackItem::insert($batchData);
-                    $batchData = [];
-
-                    // Dispatch chunk processing job every $chunkSize rows
-                    if ($rowCount % $chunkSize === 0) {
-                        // Update workspace AI calls (atomic operation)
-                        $workspace->incrementAiCalls();
-                        // Refresh to model to get the real count from db
-                        $workspace->refresh();
-                        // Check quota after increment
-                        if ($workspace->ai_calls_today >= 100) {
-                            Log::warning('Quota reached during processing', [
-                                'workspace_id' => $this->workspaceId,
-                                'processed_rows' => $rowCount,
-                            ]);
-                            break;
-                        }
-                    }
-                }
-            }
-            
-            if (!empty($batchData)) {
-                FeedbackItem::insert($batchData);
             }
 
             fclose($file);
@@ -241,8 +218,6 @@ class ProcessCsvJob implements ShouldQueue
             'text' => $row[$textColumnIndex],
             'metadata' => json_encode($metadata),
             'status' => 'pending',
-            'created_at' => now(),
-            'updated_at' => now(),
         ];
     }
 
