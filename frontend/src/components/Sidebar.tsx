@@ -1,13 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { 
   Home, 
   Upload, 
   MessageSquare, 
   Settings, 
   BarChart3, 
-  X, 
-  ChevronLeft, 
-  ChevronRight
+  X 
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
 import { Link, useLocation } from 'react-router-dom';
@@ -26,7 +24,26 @@ const Sidebar: React.FC = () => {
     { path: '/settings', label: 'Settings', icon: <Settings className="h-5 w-5" /> },
   ];
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    // Dashboard must be exact
+    if (path === '/dashboard') {
+      return location.pathname === '/dashboard';
+    }
+    // Other pages work on sub-paths
+    return location.pathname.startsWith(path);
+  };
+
+  // Responsive sidebar behavior
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setSidebarOpen(true);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);    
+  }, [setSidebarOpen]);
 
   return (
     <>
@@ -43,7 +60,7 @@ const Sidebar: React.FC = () => {
       <aside 
         className={`fixed top-0 left-0 z-40 h-screen transition-transform duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 lg:static lg:z-auto lg:h-auto lg:overflow-visible`}
+        } lg:translate-x-0 lg:static lg:h-screen`}
       >
         <div className="h-full flex flex-col bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 w-64">
           {/* Header */}
@@ -62,22 +79,11 @@ const Sidebar: React.FC = () => {
                 <X className="h-5 w-5 text-slate-600 dark:text-slate-400" />
               </button>
 
-              {/* Collapse button for desktop */}
-              <button 
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="hidden lg:block p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
-                aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-              >
-                {sidebarOpen ? (
-                  <ChevronLeft className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                ) : (
-                  <ChevronRight className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                )}
-              </button>
+              {/* FIX: No more desktop toggle button */}
             </div>
 
-            {/* Workspace switcher (mobile) */}
-            <div className="mt-4 lg:hidden">
+            {/* Workspace switcher */}
+            <div className="mt-4">
               <WorkspaceSwitcher />
             </div>
           </div>
