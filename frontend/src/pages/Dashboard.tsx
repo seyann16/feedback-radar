@@ -86,7 +86,7 @@ const Dashboard: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 p-4 md:p-8">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-2 md:p-0">
         <div className="max-w-7xl mx-auto">
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-8 text-center">
             <h2 className="text-2xl font-bold text-red-800 dark:text-red-300 mb-4">
