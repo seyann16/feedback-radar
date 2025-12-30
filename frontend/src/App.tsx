@@ -11,6 +11,8 @@ import { useUIStore } from "./stores/useUIStore";
 import Upload from "./pages/Upload";
 import Dashboard from "./pages/Dashboard";
 import MainLayout from "./components/MainLayout";
+import Feedback from "./pages/Feedback";
+import Settings from "./pages/Settings";
 
 // Create React Query client
 const queryClient = new QueryClient({
@@ -66,8 +68,9 @@ const App: React.FC = () => {
               }
             >
               <Route path="/dashboard" element={<Dashboard />}/>
-              <Route path="upload" element={<Upload />} />
-
+              <Route path="/upload" element={<Upload />} />
+              <Route path="/feedback" element={<Feedback />} />
+              <Route path="/settings" element={<Settings />}/>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Route>
 
