@@ -46,7 +46,7 @@ const Dashboard: React.FC = () => {
     queryFn: async () => {
       if (!currentWorkspace) throw new Error("No workspace selected");
       const response = await axiosInstance.get(
-        `/workspaces/${currentWorkspace.id}/dashboard`
+        `/workspaces/${currentWorkspace.id}/`
       );
       return response.data;
     },
@@ -60,7 +60,7 @@ const Dashboard: React.FC = () => {
       await refetch();
       addToast({
         type: "success",
-        title: "Dasbhoard updated",
+        title: "Dashboard updated",
         duration: 3000,
       });
     } catch (err) {
@@ -223,7 +223,7 @@ const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Neutral Sentiment Card */}
-                <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900/30">
                       <Meh className="h-6 w-6 text-slate-600 dark:text-slate-400" />
