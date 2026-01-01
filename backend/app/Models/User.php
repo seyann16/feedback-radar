@@ -94,8 +94,14 @@ class User extends Authenticatable
      */
     public function workspaces(): BelongsToMany
     {
-        return $this->belongsToMany(Workspace::class, 'workspace_user', 'user_id', 'workspace_id')
+        $query = $this->belongsToMany(Workspace::class, 'workspace_user')
             ->withPivot('role')
-            ->withoutGlobalScopes();
+            ->withTimestamps();
+
+        if (app()->bound('currentWorkspaceId')) {
+            $query->wherePivot('workspace_id', app('currentWorkspaceId'));
+        }
+
+        return $query;
     }
 }
