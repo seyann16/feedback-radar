@@ -128,14 +128,28 @@ class ProcessCsvJob implements ShouldQueue
             $processedCount = 0;
             $failedCount = 0;
 
+            // Fix: Track usage locally to avoid DB Qeueries
+            $currentUsage = $workspace->ai_calls_today;
+
             // Process CSV in chunks
             while (($row = fgetcsv($file)) !== false) {
+                
+                // Fix: Stop if we hit the limit during process
+                if ($currentUsage >= 100) {
+                    Log::info("Quota hit during processing. Stopping.");
+                    break;
+                }
+                
                 $rowCount++;
 
                 try {
                     $data = $this->processCsvRow($row, $headers, $textColumnIndex, $workspace);
                     if ($data) {
                         $feedbackItem = FeedbackItem::create($data);
+                        // Fix: Increment workspace data
+                        $workspace->increment('ai_calls_today');
+                        // Fix: Increment local counter
+                        $currentUsage++;
                         ProcessFeedbackItem::dispatch($feedbackItem->id, $workspace->id);
                         $processedCount++;
                     }
@@ -207,15 +221,23 @@ class ProcessCsvJob implements ShouldQueue
         // Prepare metadata from other columns
         $metadata = [];
         foreach ($headers as $index => $header) {
-            if ($index !== $textColumnIndex && isset($row[$index])) {
-                $metadata[$header] = $row[$index];
+            if ($index === $textColumnIndex && !isset($row[$index])) {
+                continue;
             }
+        }
+
+        // Fix: Check if this column is 'source'
+        if (strtolower($header) === 'source') {
+            $source = $row[$index];
+        } else {
+            $metadata[$header] = $row[$index];
         }
 
         // Create feedback item (initially with pending status)
         return [
             'workspace_id' => $workspace->id,
             'text' => $row[$textColumnIndex],
+            'source' => $source,
             'metadata' => json_encode($metadata),
             'status' => 'pending',
         ];
