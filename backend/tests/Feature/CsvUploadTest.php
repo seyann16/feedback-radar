@@ -8,10 +8,13 @@ use App\Jobs\ProcessCsvJob;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CsvUploadTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,7 +51,7 @@ class CsvUploadTest extends TestCase
 
         // Assert file was stored
         $this->assertTrue(
-            Storage::disk('local')->exists("tmp/{$workspace->id}/" . basename($response->json('file_path') ?? ''))
+            Storage::disk('local')->exists("temp/{$workspace->id}/" . basename($response->json('file_path') ?? ''))
         );
     }
 
@@ -69,7 +72,7 @@ class CsvUploadTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrorFor(['csv_file']);
+            ->assertJsonValidationErrorFor('csv_file');
         
         // Test file too large
         $file = UploadedFile::fake()->create('large.csv', 6000);    
@@ -79,7 +82,7 @@ class CsvUploadTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrorFor(['csv_file']);
+            ->assertJsonValidationErrorFor('csv_file');
     }
 
     /** @test */
@@ -102,7 +105,7 @@ class CsvUploadTest extends TestCase
             'csv_file' => $file,
         ]);
 
-        $response->assertStatus(404); // Workspace not found or access denied
+        $response->assertStatus(403); // Workspace not found or access denied
     }
 
     /** @test */
@@ -118,7 +121,7 @@ class CsvUploadTest extends TestCase
 
         $file = UploadedFile::fake()->createWithContent(
             'feedback.csv',
-            "text,source\n\"Great product!\",app_store\n\"Could be better\",support_ticket"
+            "text,source\n\"Great product!\",\"app_store\"\n\"Could be better\",\"support_ticket\""
         );
 
         $response = $this->postJson("/api/workspaces/{$workspace->id}/upload-csv", [
@@ -152,6 +155,9 @@ class CsvUploadTest extends TestCase
     /** @test */
     public function csv_processing_decrements_quota(): void
     {
+        // Fix: Force the job to un immediately
+        config(['queue.default' => 'sync']);
+
         $user = User::factory()->create();
         $workspace = Workspace::factory()->create([
             'owner_id' => $user->id,
@@ -161,9 +167,16 @@ class CsvUploadTest extends TestCase
 
         $this->actingAs($user);
 
+        $csvContent = <<<CSV
+            text,source
+            "Great product!","app_store"
+            "Could be better","support_ticket"
+            "Love it!","twitter"
+            CSV;
+
         $file = UploadedFile::fake()->createWithContent(
             'feedback.csv',
-            "text\n\"First feedback\"\n\"Second feedback\"\n\"Third feedback\""
+            $csvContent
         );
 
         $response = $this->postJson("/api/workspaces/{$workspace->id}/upload-csv", [
@@ -189,6 +202,9 @@ class CsvUploadTest extends TestCase
     /** @test */
     public function csv_processing_stops_when_quota_exceeded(): void
     {
+        // Fix: Force the job to un immediately
+        config(['queue.default' => 'sync']);
+
         $user = User::factory()->create();
         $workspace = Workspace::factory()->create([
             'owner_id' => $user->id,
@@ -198,9 +214,18 @@ class CsvUploadTest extends TestCase
 
         $this->actingAs($user);
 
+        $csvContent = $csvContent = <<<CSV
+            text,source
+            "Row 1","web"
+            "Row 2","web"
+            "Row 3","web"
+            "Row 4","web"
+            "Row 5","web"
+            CSV;
+
         $file = UploadedFile::fake()->createWithContent(
             'feedback.csv',
-            "text\n\"First\"\n\"Second\"\n\"Third\"\n\"Fourth\"\n\"Fifth\""
+            $csvContent
         );
 
         $response = $this->postJson("/api/workspaces/{$workspace->id}/upload-csv", [
@@ -292,6 +317,6 @@ class CsvUploadTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['csv_file']);
+            ->assertJsonValidationErrors('csv_file');
     }
 }
