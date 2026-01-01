@@ -12,7 +12,7 @@ export default {
     "<rootDir>/src/**/*.{spec,test}.{js,jsx,ts,tsx}",
   ],
   transform: {
-    "^.+\\.(ts|tsx)$": ["ts-jest", { isolatedModules: true }],
+    "^.+\\.(ts|tsx)$": ["ts-jest", { tsconfig: 'tsconfig.jest.json' }],
   },
   collectCoverageFrom: [
     "src/**/*.{js,jsx,ts,tsx}",
