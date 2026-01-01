@@ -13,8 +13,9 @@ abstract class WorkspaceModel extends Model
      * This automatically applies the WorkspaceScope to ALL queries
      * for any model that extends WorkspaceModel
      */
-    public static function booted(): void
+    protected static function booted(): void
     {
+        parent::booted();
         static::addGlobalScope(new WorkspaceScope);
     }
 
