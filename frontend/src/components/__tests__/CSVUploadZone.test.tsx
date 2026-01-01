@@ -19,6 +19,21 @@ jest.mock("../../lib/axiosInstance", () => ({
   post: jest.fn(() => Promise.resolve({ data: {} })),
 }));
 
+// Helper: Generates a valid dropzone event object
+const createDropEvent = (files: File[]) => {
+  return {
+    dataTransfer: {
+      files,
+      items: files.map((file) => ({
+        kind: "file",
+        type: file.type,
+        getAsFile: () => file,
+      })),
+      types: ["Files"],
+    },
+  };
+};
+
 describe("CSVUploadZone", () => {
   beforeEach(() => {
     // Clear all mocks
@@ -39,20 +54,12 @@ describe("CSVUploadZone", () => {
 
     const file = new File(["test"], "test.pdf", { type: "application/pdf" });
 
-    // Create a data transfer object for the drop event
-    const dataTransfer = {
-      files: [file],
-      type: ["Files"],
-    };
-
     const dropzone = screen.getByText(/Upload CSV file/i).closest("div")!;
 
-    fireEvent.drop(dropzone, {
-      dataTransfer,
-    });
+    fireEvent.drop(dropzone, createDropEvent([file]));
 
     await waitFor(() => {
-      expect(screen.getByText(/File must be a CSV/i)).toBeInTheDocument();
+      expect(screen.getByText(/Invalid file type. Please upload a CSV file/i)).toBeInTheDocument();
     });
   });
 
@@ -62,39 +69,25 @@ describe("CSVUploadZone", () => {
     const csvContent = "text,source\n\"Great product!\",app_store\n\"Needs improvement\",support_ticket";
     const file = new File([csvContent], 'feedback.csv', { type: 'text/csv' });
 
-    const dataTransfer = {
-      files: [file],
-      types: ['Files'],
-    };
-
     const dropzone = screen.getByText(/Upload CSV file/i)!;
 
-    fireEvent.drop(dropzone, {
-      dataTransfer,
-    });
+    fireEvent.drop(dropzone, createDropEvent([file]));
 
     await waitFor(() => {
       expect(screen.getByText('feedback.csv')).toBeInTheDocument();
       expect(screen.getByText('2 rows')).toBeInTheDocument();
     });
   });
-
+ 
   it('shows file size validation error', async () => {
     render(<CSVUploadZone />);
 
     // Create a large file (6MB)
     const largeFile = new File([new ArrayBuffer(6 * 1024 * 1024)], 'large.csv', { type: 'text/csv' });
 
-    const dataTransfer = {
-      files: [largeFile],
-      types: ['Files'],
-    };
-
     const dropzone = screen.getByText(/Upload CSV file/i).closest('div')!;
 
-    fireEvent.drop(dropzone, {
-      dataTransfer,
-    });
+    fireEvent.drop(dropzone, createDropEvent([largeFile]));
 
     await waitFor(() => {
       expect(screen.getByText(/File is too large/i)).toBeInTheDocument();
@@ -108,16 +101,9 @@ describe("CSVUploadZone", () => {
     const csvContent = "text\n\"Test feedback\"";
     const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
 
-    const dataTransfer = {
-      files: [file],
-      types: ['Files'],
-    };
-
     const dropzone = screen.getByText(/Upload CSV file/i).closest('div')!;
 
-    fireEvent.drop(dropzone, {
-      dataTransfer,
-    });
+    fireEvent.drop(dropzone, createDropEvent([file]));
 
     await waitFor(() => {
       expect(screen.getByText('test.csv')).toBeInTheDocument();
