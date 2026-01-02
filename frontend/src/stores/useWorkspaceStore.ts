@@ -1,5 +1,7 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import axiosInstance from '../lib/axiosInstance';
+import { useAuthStore } from "./useAuthStore";
 
 export interface Workspace {
   id: number;
@@ -34,91 +36,104 @@ interface WorkspaceState {
   canUploadCSV: () => boolean;
 }
 
-export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
-  // Initial state
-  currentWorkspace: null,
-  workspaces: [],
+export const useWorkspaceStore = create<WorkspaceState>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      currentWorkspace: null,
+      workspaces: [],
 
-  // Basic state setters
-  setCurrentWorkspace: (workspace) => set({ currentWorkspace: workspace }),
-  setWorkspaces: (workspaces) => set({ workspaces }),
+      // Basic state setters
+      setCurrentWorkspace: (workspace) => set({ currentWorkspace: workspace }),
+      setWorkspaces: (workspaces) => set({ workspaces }),
 
-  addWorkspace: (workspace) => set((state) => ({
-    workspaces: [...state.workspaces, workspace],
-  })),
+      addWorkspace: (workspace) => set((state) => ({
+        workspaces: [...state.workspaces, workspace],
+      })),
 
-  updateWorkspace: (id, updates) => set ((state) => ({
-    workspaces: state.workspaces.map((ws) => ws.id === id ? { ...ws, ...updates } : ws),
-    currentWorkspace: state.currentWorkspace?.id === id ? { ...state.currentWorkspace, ...updates } : state.currentWorkspace,
-  })),
+      updateWorkspace: (id, updates) => set((state) => ({
+        workspaces: state.workspaces.map((ws) => ws.id === id ? { ...ws, ...updates } : ws),
+        currentWorkspace: state.currentWorkspace?.id === id ? { ...state.currentWorkspace, ...updates } : state.currentWorkspace,
+      })),
 
-  removeWorkspace: (id) => set((state) => ({
-    workspaces: state.workspaces.filter((ws) => ws.id !== id),
-    currentWorkspace: state.currentWorkspace?.id === id ? null : state.currentWorkspace,
-  })),
+      removeWorkspace: (id) => set((state) => ({
+        workspaces: state.workspaces.filter((ws) => ws.id !== id),
+        currentWorkspace: state.currentWorkspace?.id === id ? null : state.currentWorkspace,
+      })),
 
-  // API: Fetch all user's workpaces
-  fetchWorkspaces: async () => {
-    try {
-      const response = await axiosInstance.get('/workspaces');
-      set({ workspaces: response.data });
-    } catch (error) {
-      console.error('Failed to fetch workspaces:', error);
-      throw error;
-    }
-  },
+      // API: Fetch all user's workspaces
+      fetchWorkspaces: async () => {
+        try {
+          const response = await axiosInstance.get('/workspaces');
+          set({ workspaces: response.data });
+        } catch (error) {
+          console.error('Failed to fetch workspaces:', error);
+          throw error;
+        }
+      },
 
-  // API: Switch current workspace
-  switchWorkspace: async (workspaceId) => {
-    try {
-      await axiosInstance.post(`/workspaces/${workspaceId}/switch`);
+      // API: Switch current workspace
+      switchWorkspace: async (workspaceId) => {
+        try {
+          await axiosInstance.post(`/workspaces/${workspaceId}/switch`);
 
-      // Update current workspace
-      const workspace = get().workspaces.find((ws) => ws.id === workspaceId);
-      if (workspace) {
-        set({ currentWorkspace: workspace });
+          // Update current workspace
+          const workspace = get().workspaces.find((ws) => ws.id === workspaceId);
+          if (workspace) {
+            set({ currentWorkspace: workspace });
+          }
+
+          return true;
+        } catch (error) {
+          console.error('Failed to switch workspace:', error);
+          return false;
+        }
+      },
+
+      // API: Create new workspace
+      createWorkspace: async (name) => {
+        try {
+          const response = await axiosInstance.post('/workspaces/create', { name });
+          const newWorkspace = response.data;
+
+          // Add to store
+          get().addWorkspace(newWorkspace);
+          const authStore = useAuthStore.getState();
+          authStore.workspaces = [...authStore.workspaces, newWorkspace];
+          return newWorkspace;
+        } catch (error) {
+          console.error('Failed to create workspace:', error);
+          return null;
+        }
+      },
+
+      // Helper: Check if current user is workspace owner
+      isWorkspaceOwner: () => {
+        const { currentWorkspace } = get();
+        return currentWorkspace?.role === 'owner';
+      },
+
+      // Helper: Check if user can manage workspace (owner or admin)
+      canManageWorkspace: () => {
+        const { currentWorkspace } = get();
+        return currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin';
+      },
+
+      // Helper: Check if user can upload CSV (any role except maybe restricted member)
+      canUploadCSV: () => {
+        const { currentWorkspace } = get();
+        // All roles can upload in MVP, but some are restricted
+        return !!currentWorkspace;
       }
 
-      return true;
-    } catch (error) {
-      console.error('Failed to switch workspace:', error);
-      return false;
+    }),
+    {
+      name: 'workspace-storage',
+      // Only persist these fields
+      partialize: (state) => ({
+        currentWorkspace: state.currentWorkspace,
+        workspaces: state.workspaces,
+      }),
     }
-  },
-
-  // API: Create new workspace
-  createWorkspace: async (name) => {
-    try {
-      const response = await axiosInstance.post('/workspaces', { name });
-      const newWorkspace = response.data;
-
-      // Add to store
-      get().addWorkspace(newWorkspace);
-
-      return newWorkspace;
-    } catch (error) {
-      console.error('Failed to create workspace:', error);
-      return null;
-    }
-  },
-
-  // Helper: Check if current user is workspace owner
-  isWorkspaceOwner: () => {
-    const { currentWorkspace } = get();
-    return currentWorkspace?.role === 'owner';
-  },
-
-  // Helper: Check if user can manage workspace (owner or admin)
-  canManageWorkspace: () => {
-    const { currentWorkspace } = get();
-    return currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin';
-  },
-
-  // Helper: Check if user can upload CSV (any role except maybe restrictied member)
-  canUploadCSV: () => {
-    const { currentWorkspace } = get();
-    // All roles can upload in MVP, but some are restricted
-    return !!currentWorkspace;
-  }
-
-}));
+  )
+);
