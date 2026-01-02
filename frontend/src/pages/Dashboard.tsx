@@ -46,8 +46,9 @@ const Dashboard: React.FC = () => {
     queryFn: async () => {
       if (!currentWorkspace) throw new Error("No workspace selected");
       const response = await axiosInstance.get(
-        `/workspaces/${currentWorkspace.id}/`
+        '/workspaces'
       );
+      console.log(response.data);
       return response.data;
     },
     enabled: !!currentWorkspace?.id,
