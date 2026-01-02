@@ -36,7 +36,7 @@ Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
     Route::get('/workspaces', [WorkspaceController::class, 'index']);
 
     // Create new workspace
-    Route::post('/workspaces', [WorkspaceController::class, 'store']);
+    Route::post('/workspaces/create', [WorkspaceController::class, 'store']);
 
     // Switch workspace context
     Route::post('/workspaces/{id}/switch', [WorkspaceController::class, 'switch']);
