@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import { useUIStore } from "../stores/useUIStore";
 import ThemeToggle from "../components/ThemeToggle";
+import { useAuthStore } from "../stores/useAuthStore";
 
 const Settings: React.FC = () => {
   const { darkMode, addToast } = useUIStore();
+  const { user } = useAuthStore();
   const [notifications, setNotifications] = useState(true);
   const [autoUpdates, setAutoUpdates] = useState(true);
 
@@ -93,7 +95,7 @@ const Settings: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    defaultValue="John Doe"
+                    defaultValue={user?.name}
                     className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -104,7 +106,7 @@ const Settings: React.FC = () => {
                   </label>
                   <input
                     type="email"
-                    defaultValue="john@example.com"
+                    defaultValue={user?.email}
                     className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
