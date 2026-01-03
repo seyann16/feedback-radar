@@ -15,11 +15,7 @@ class Workspace extends Model
 {
     use HasFactory, SoftDeletes;
 
-    // Fix: Apply scope for this model
-    protected static function booted()
-    {
-        static::addGlobalScope(new WorkspaceScope);
-    }
+    
     /**
      * The attributes that are mass assignable.
      * 
