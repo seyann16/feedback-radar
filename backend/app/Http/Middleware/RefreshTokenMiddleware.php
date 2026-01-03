@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\AuthController;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class RefreshTokenMiddleware
@@ -20,17 +21,31 @@ class RefreshTokenMiddleware
         // Get the response
         $response = $next($request);
 
-        // Check if user is authenticated
-        if ($request->user()) {
-            // Try  to refresh token if needed
-            $newToken = AuthController::refreshTokenIfNeeded($request->user());
+        // Fix: Check if user is authenticated and response is successful
+        if ($request->user() && $response->isSuccessful()) {
+
+            // Fix: Get the token from the database
+            $token = PersonalAccessToken::findToken($request->bearerToken());
 
             // If new token was created, add it to response headers
-            if ($newToken) {
-                $response->header('X-Refreshed-Token', $newToken);
+            if ($token && $token->tokenable_id === $request->user()->id) {
+                $newToken = AuthController::refreshTokenIfNeeded($request->user());
 
-                // Also update the current request's token for immediate use
-                $request->headers->set('Authorization', 'Bearer ' . $newToken);
+                if ($newToken) {
+                    $response->header('X-Refreshed-Token', $newToken);
+
+                    // Also update the current request's token for immediate use
+                    $request->headers->set('Authorization', 'Bearer ' . $newToken);
+                
+                    // Fix: Also add to JSON Response if its a JSON Response
+                    if ($response->headers->get('Content-Type') === 'application/json') {
+                        $content = json_decode($response->getContent(), true);
+                        if (is_array($content)) {
+                            $content['refreshed_token'] = $newToken;
+                            $response->setContent(json_encode($content));
+                        }
+                    }
+                }
             }
         }
 
