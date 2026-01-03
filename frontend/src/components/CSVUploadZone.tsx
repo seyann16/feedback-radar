@@ -4,6 +4,7 @@ import { Upload, FileText, X, Check, AlertCircle } from "lucide-react";
 import Papa from "papaparse";
 import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
+import axiosInstance from "../lib/axiosInstance";
 
 interface CSVPreview {
   headers: string[];
@@ -26,6 +27,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [preview, setPreview] = useState<CSVPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const { addToast } = useUIStore();
   const { currentWorkspace } = useWorkspaceStore();
@@ -76,6 +78,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     }
 
     const file = acceptedFiles[0];
+    setSelectedFile(file);
     const validationError = validateCSV(file);
 
     if (validationError) {
@@ -95,6 +98,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         fileSize: file.size,
         rowCount: results.data.length - 1,
       });
+
     });
   }, []);
 
@@ -112,34 +116,38 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   });
 
   const handleUpload = async () => {
-    if (!preview || !currentWorkspace) return;
+    if (!preview || !currentWorkspace || !selectedFile) return;
 
     setIsUploading(true);
     setError(null);
 
     const formData = new FormData();
-    const mockFile = new File([], preview.fileName, { type: "text/csv" });
-    formData.append("csv_file", mockFile);
+    formData.append("csv_file", selectedFile);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const response = await axiosInstance.post(`/workspaces/${currentWorkspace.id}/upload-csv`, formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/formdata'
+          }
+        }
+      );
 
-      const mockJobId = `job_${Date.now()}`;
+      const jobId = response.data.job_id;
 
       addToast({
         type: "success",
         title: "CSV Upload Started",
-        message: `Processing ${preview.rowCount}`,
+        message: `Processing ${preview.rowCount} rows in background`,
         duration: 5000,
       });
 
-      onUploadSuccess?.(mockJobId);
+      onUploadSuccess?.(jobId);
 
       // Reset preview
       setPreview(null);
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || "Upload failed";
-      setError(errorMessage);
       addToast({
         type: "error",
         title: "Upload Failed",
@@ -154,6 +162,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const clearPreview = () => {
     setPreview(null);
     setError(null);
+    setSelectedFile(null);
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -186,6 +195,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             if (file) onDrop([file], []);
           }}
           className="hidden"
+          data-testid="csv-upload-input"
         />
       </button>
     );
@@ -201,8 +211,9 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20 border-4 scale-[1.02]"
             : "border-slate-300 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-500"
         } ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
+         data-testid="csv-upload-zone" 
       >
-        <input {...getInputProps()} />
+        <input {...getInputProps()} data-testid="csv-upload-input" />
 
         <div className="flex flex-col items-center justify-center space-y-4">
           <div
@@ -262,7 +273,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
       {/* CSV Preview */}
       {preview && (
-        <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700">
           {/* Preview Header */}
           <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -308,8 +319,11 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
               </thead>
               <tbody>
                 {preview.rows.map((row, rowIndex) => {
+                  // FIX: Check if row is an array (from Papaparse) or a string
+                  const rowData = Array.isArray(row) ? row : [];
+            
                   // Fix: Skip this iteration if row is invalid
-                  if (typeof row !== "string" || !row.trim()) {
+                  if (rowData.length === 0) {
                     return null;
                   }
 
@@ -318,10 +332,10 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
                       key={rowIndex}
                       className="hover:bg-slate-50 dark:hover:bg-slate-900/30 border-b border-slate-100 dark:border-slate-800 last:border-0"
                     >
-                      {row.split(",").map((cell: string, cellIndex: number) => (
+                      {rowData.map((cell: string, cellIndex: number) => (
                         <td
                           key={cellIndex}
-                          className="px-4 py-3 text-slate-600 dark:text-slate-400 max-w-xs truncate"
+                          className="px-4 py-3 text-slate-600 dark:text-slate-400 max-w-xs"
                           title={cell}
                         >
                           {cell || "-"}
