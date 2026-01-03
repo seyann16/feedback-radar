@@ -24,9 +24,18 @@ class WorkspaceScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
+         if ($model instanceof \App\Models\Workspace) {
+            return;
+        }
+
         $workspace_id = app()->bound(abstract: 'currentWorkspaceId')
             ? app('currentWorkspaceId')
             : null;
+        
+        // Fix: Skip workspace filtering if there is no authenticated user
+        if (!Auth::check() && !app()->environment('testing')) {
+            return;
+        }
 
         if (!$workspace_id) {
             // Log as a security incident - no workspace context!
@@ -40,10 +49,27 @@ class WorkspaceScope implements Scope
             return;
         }
 
-        if ($model instanceof Workspace) {
-            $builder->where($model->qualifyColumn('id'), $workspace_id);
-        } else {
+        // Fix: Only apply to models that have workspace_id column
+        if ($this->hasWorkspaceIdColumn($model)) {
             $builder->where($model->qualifyColumn('workspace_id'), $workspace_id);
+        }
+    }
+
+    /**
+     * Check if the model has a workspace_id column
+     */
+    private function hasWorkspaceIdColumn(Model $model): bool
+    {
+        $table = $model->getTable();
+
+        // Use schema to check if column exists
+        try {
+            return \Illuminate\Support\Facades\Schema::hasColumn($table, 'workspace_id');
+        } catch (\Exception $e) {
+            // Fallback: check if model has the attribute or its in fillable
+            return in_array('workspace_id', $model->getFillable())
+                || property_exists($model, 'workspace_id')
+                || method_exists($model, 'getAttributes') && array_key_exists('workspace_id', $model->getAttributes());
         }
     }
 
