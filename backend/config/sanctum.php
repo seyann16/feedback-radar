@@ -47,7 +47,7 @@ return [
     |
     */
 
-    'expiration' => 15,
+    'expiration' => null, // Fix: Set to null to use our own token-specific expiration
 
     /*
     |--------------------------------------------------------------------------
