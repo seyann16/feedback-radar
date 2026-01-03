@@ -3,9 +3,11 @@ import { ArrowLeft, HelpCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import CSVUploadZone from "../components/CSVUploadZone";
 import { useUIStore } from "../stores/useUIStore";
+import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 
 const Upload: React.FC = () => {
   const { addToast } = useUIStore();
+  const { currentWorkspace } = useWorkspaceStore();
 
   const handleUploadSuccess = (jobId: string) => {
     addToast({
@@ -80,11 +82,11 @@ const Upload: React.FC = () => {
                         Daily Usage
                      </span>
                      <span className="font-medium text-slate-900 dark:text-white">
-                        0 / 100
+                        {currentWorkspace?.ai_calls_today} / 100
                      </span>
                   </div>
                   <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary-600 rounded-full" style={{ width: '0%' }} />
+                    <div className="h-full bg-primary-600 rounded-full" style={{ width: `${currentWorkspace?.ai_calls_today}%` }} />
                   </div>
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
