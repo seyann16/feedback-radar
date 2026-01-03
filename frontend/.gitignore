@@ -25,6 +25,7 @@ dist-ssr
 coverage
 cypress/screenshots
 cypress/videos
+.lighthouseci
 
 # Files
 .env
