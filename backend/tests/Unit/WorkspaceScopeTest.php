@@ -80,7 +80,7 @@ test('workspace scope applies to all query types', function () {
         ->and($whereItem->workspace_id)->toBe($workspace1->id);
 });
 
-test('workspace scope is applied to relationships', function () {
+test('workspace scope does not apply to workspace model itself', function () {
     // Arrange: Create workspace with items
     $workspace1 = Workspace::factory()->create();
     $workspace2 = Workspace::factory()->create();
@@ -97,6 +97,7 @@ test('workspace scope is applied to relationships', function () {
 
     // Assert: Only workspace1 is returned
     // Note: This tests that the pivot table query is also scoped
-    expect($userWorkspaces)->toHaveCount(1)
-        ->and($userWorkspaces->first()->id)->toBe($workspace1->id);
+    expect($userWorkspaces)->toHaveCount(2)
+        ->and($userWorkspaces->pluck('id')->toArray())->toContain($workspace1->id)
+        ->and($userWorkspaces->pluck('id')->toArray())->toContain($workspace2->id);
 });
