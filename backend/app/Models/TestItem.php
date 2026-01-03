@@ -9,7 +9,7 @@ class TestItem extends WorkspaceModel
 {   
     use HasFactory;
 
-    protected $fillable = ['name', 'data'];
+    protected $fillable = ['name', 'data', 'workspace_id'];
 
     // This model automatically gets:
     // 1. workspace_id filter on all queries
