@@ -12,6 +12,9 @@ Route::post('/login', [AuthController::class, 'login']);
 
 // Protected Routes (authentication required)
 Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
+    // New: Route for manual token refresh
+    Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
+    
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Test route to verify authentication
