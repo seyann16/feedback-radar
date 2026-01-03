@@ -6,6 +6,7 @@ use App\Models\Workspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Scopes\WorkspaceScope;
 
 class WorkspaceController extends Controller
 {
@@ -98,20 +99,27 @@ class WorkspaceController extends Controller
         $user = Auth::user();
 
         // Verify user has access to this workspace
-        $workspace = $user->workspaces()->where('workspace_id', $id)->first();
+        // Verify user has access to this workspace
+        $workspace = Workspace::whereHas('users', function ($query) use ($user, $id) {
+            $query->where('user_id', $user->id)
+                ->where('workspace_id', $id);
+        })
+        ->first();
 
         if (!$workspace) {
             return response()->json([
-                'message' => 'Workpsace not found or access denied'
+                'message' => 'Workspace not found or access denied'
             ], 404);
         }
+
+        app()->singleton('currentWorkspaceId', fn() => $workspace->id);
 
         return response()->json([
             'message' => 'Workspace context switched',
             'workspace' => [
                 'id' => $workspace->id,
                 'name' => $workspace->name,
-                'role' => $workspace->pivot->role,
+                'role' => $workspace->users()->first()->pivot->role,
             ],
         ]);
     }
@@ -130,7 +138,7 @@ class WorkspaceController extends Controller
         $user = Auth::user();
 
         $workspace = $user->workspaces()
-            ->where('workspace_id', $id)
+            ->where('id', $id)
             ->withPivot('role')
             ->first();
 
@@ -166,7 +174,7 @@ class WorkspaceController extends Controller
         $user = Auth::user();
 
         $workspace = $user->workspaces()
-            ->where('workspace_id', $id)
+            ->where('id', $id)
             ->withPivot('role')
             ->first();
         
@@ -192,7 +200,7 @@ class WorkspaceController extends Controller
             $workspace->name = $request->name;
         }
 
-        if ($request->has('name')) {
+        if ($request->has('settings')) {
             $workspace->settings = array_merge(
                 $workspace->settings ?? [],
                 $request->settings
