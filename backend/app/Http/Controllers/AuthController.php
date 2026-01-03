@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\TransientToken;
 
 class AuthController extends Controller
 {
@@ -163,20 +164,48 @@ class AuthController extends Controller
             return null;
         }
 
-        // Check if token expires in less than 5 minutes
-        $expiresAt = $currentToken->expires_at;
-        $fiveMinutesFromNow = now()->addMinutes(5);
+        if ($currentToken instanceof TransientToken) {
+            return null;
+        }
 
-        if ($expiresAt && $expiresAt->lt($fiveMinutesFromNow)) {
-            // Token is about to expire, create new one
-            $newToken = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
+        // Fix: Only refresh PersonalAccessToken objects with expires_at
+        if ($currentToken instanceof PersonalAccessToken && $currentToken->expires_at) {
+            // Check if token expires in less than 5 minutes
+            $expiresAt = $currentToken->expires_at;
+            $fiveMinutesFromNow = now()->addMinutes(5);
 
-            // Delete old token (immediate revocation)
-            $currentToken->delete();
+            if ($expiresAt && $expiresAt->lt($fiveMinutesFromNow)) {
+                // Token is about to expire, create new one
+                $newToken = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
 
-            return $newToken;
+                // Fix: We wont delete  the old token yet, we will let it expire naturally
+                // This prevents authentication issues during the current request
+                // Schedule old token deletion in 1 minute which is after response is sent
+                \App\Jobs\DeleteOldToken::dispatch($currentToken->id)->delay(now()->addMinute());
+
+                return $newToken;
+            }
         }
 
         return null;
+    }
+
+    /**
+     * New: Explicit token refresh endpoint for manual token renewal
+     */
+    public function refreshToken(Request $request)
+    {
+        $user = $request->user();
+
+        // Revoke current token
+        $request->user()->currentAccessToken()->delete();
+
+        // Create new 15 - Minute Token
+        $token = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'message' => 'Token refreshed successfully',
+        ])->header('X-Refreshed-Token', $token);
     }
 }
