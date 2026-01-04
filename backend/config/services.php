@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'huggingface' => [
+        'token' => env('HUGGINGFACE_TOKEN'),
+        'model' => 'distilbert/distilbert-base-uncased-finetuned-sst-2-english',
+        'endpoint' => 'https://router.huggingface.co/hf-inference/models/',
+        'timeout' => 10,
+        'retries' => 2,
+    ],
+
+    'openrouter' => [
+        'token' => env('OPENROUTER_TOKEN'),
+        'model' => 'openai/gpt-5.2-pro',
+        'endpoint' => 'https://openrouter.ai/api/v1/chat/completions',
+        'timeout' => 15,
+        'retries' => 1,
+    ],
+
 ];

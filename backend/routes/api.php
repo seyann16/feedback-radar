@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiHealthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
@@ -34,7 +35,6 @@ Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
         return $response;
     });
 
-    // New: workspace routes
     // List user's workspaces
     Route::get('/workspaces', [WorkspaceController::class, 'index']);
 
@@ -72,4 +72,9 @@ Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
 
     // Get recent uploads
     Route::get('/workspaces/{workspaceId}/recent-uploads', [UploadController::class, 'recentUploads']);
+
+    // AI Health Routes
+    Route::get('/ai/health', [AiHealthController::class, 'health']);
+    Route::get('/ai/usage', [AiHealthController::class, 'usage']);
+    Route::post('/ai/reset-circuit-breaker', [AiHealthController::class, 'resetCircuitBreaker']);
 });
