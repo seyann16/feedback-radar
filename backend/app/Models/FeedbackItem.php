@@ -6,6 +6,7 @@ use App\Enums\FeedbackSentiment;
 use App\Enums\FeedbackStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeedbackItem extends Model
@@ -48,6 +49,17 @@ class FeedbackItem extends Model
     public function workspace()
     {
         return $this->belongsTo(Workspace::class);
+    }
+
+    /**
+     * Get the thems associate with the feedback item.
+     */
+    public function themes(): BelongsToMany
+    {
+        return $this->belongsToMany(Theme::class, 'feedback_item_theme')
+            ->withTimestamps()
+            ->withPivot('relevance_score')
+            ->using(FeedbackItemTheme::class);
     }
 
     /**
