@@ -21,18 +21,20 @@ class ProcessFeedbackItem implements ShouldQueue
 
     public $tries = 3;
     public $backoff = [60, 300];
-    public $timeout = 30;
+    public $timeout = 45; // Increased for theme extraction
 
     protected $feedbackItemId;
     protected $workspaceId;
+    protected $csvUploadId; // NEW: Track CSV batch
 
     /**
      * Create a new job instance.
      */
-    public function __construct(int $feedbackItemId, int $workspaceId)
+    public function __construct(int $feedbackItemId, int $workspaceId, ?int $csvUploadId = null)
     {
         $this->feedbackItemId = $feedbackItemId;
         $this->workspaceId = $workspaceId;
+        $this->csvUploadId = $csvUploadId;
     }
 
     /**
@@ -43,6 +45,7 @@ class ProcessFeedbackItem implements ShouldQueue
         Log::info('Processing feedback item', [
             'feedback_item_id' => $this->feedbackItemId,
             'workspace_id' => $this->workspaceId,
+            'csv_upload_id' => $this->csvUploadId,
         ]);
 
         // Find the feedback item
@@ -63,14 +66,14 @@ class ProcessFeedbackItem implements ShouldQueue
         }
 
         // Check quota before procesing
-        if ($workspace->ai_calls_today >= 100) {
-            Log::warning('AI quota exceeded, aborting job', [
+        if ($workspace->ai_calls_today >= 95) {
+            Log::warning('AI quota nearly exceeded, processing minimal', [
                 'workspace_id' => $this->workspaceId,
                 'ai_calls_today' => $workspace->ai_calls_today,
                 'feedback_item_id' => $this->feedbackItemId,
             ]);
 
-            // Update feedback item status
+            // Update feedback with minimal processing
             $feedbackItem->update([
                 'status' => 'failed',
                 'error_message' => 'Daily AI quota exceeded (100 calls)',
@@ -159,18 +162,58 @@ class ProcessFeedbackItem implements ShouldQueue
         // Initialize AI service
         $aiService = app(AiService::class);
 
-        // Get sentiment from AI
-        $sentimentResult = $aiService->analyzeSentiment($feedbackItem->text);
+        try {
+            // Get sentiment from AI
+            $sentimentResult = $aiService->analyzeSentiment($feedbackItem->text);
 
-        // Extract themes from AI
-        $themes = $aiService->extractThemes($feedbackItem->text);
+            // Update feedback item with AI Results
+            $feedbackItem->update([
+                'sentiment' => $sentimentResult['sentiment'],
+                'sentiment_confidence' => $sentimentResult['confidence'],
+                'status' => 'processed',
+                'metadata' => array_merge(
+                    $feedbackItem->metadata ?? [],
+                    [
+                        'ai_provider' => $sentimentResult['provider'] ?? 'unknown',
+                        'ai_model' => $sentimentResult['model'] ?? 'unknown',
+                        'processed_at' => now()->toISOString(),
+                    ]
+                ),
+            ]);
 
-        // Update feedback item with AI Results
-        $feedbackItem->update([
-            'sentiment' => $sentimentResult['sentiment'],
-            'sentiment_confidence' => $sentimentResult['confidence'],
-            'themes' => $themes,
-        ]);
+            // Log the AI Provider Used
+            Log::info('Feedback item processed with AI', [
+                'feedback_item_id' => $feedbackItem->id,
+                'sentiment' => $sentimentResult['sentiment'],
+                'provider' => $sentimentResult['provider'],
+                'confidence' => $sentimentResult['confidence']
+            ]);
+        } catch (\Exception $e) {
+            Log::error('AI Processing Failed for Feedback Item', [
+                'feedback_item_id' => $feedbackItem->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            // Update with fallback sentiment
+            $fallbackResult = $aiService->keywordSentimentAnalysis($feedbackItem->text);
+            $themes = $aiService->extractThemes($feedbackItem->text);
+
+            $feedbackItem->update([
+                'sentiment' => $fallbackResult['sentiment'],
+                'sentiment_confidence' => $fallbackResult['confidence'],
+                'metadata' => array_merge(
+                    $feedbackItem->metadata ?? [],
+                    [
+                        'ai_provider' => 'fallback',
+                        'error' => $e->getMessage(),
+                        'processed_at' => now()->toISOString(),
+                    ]
+                ),
+            ]);
+
+            throw $e;
+        }
     }
 
     /**

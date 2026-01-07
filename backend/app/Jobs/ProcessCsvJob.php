@@ -5,8 +5,9 @@ namespace App\Jobs;
 use App\Models\Workspace;
 use App\Models\FeedbackItem;
 use App\Jobs\DeleteUploadedFile;
-use App\Jobs\ProcessFeedbackItem;
+use App\Models\CsvUpload;
 use App\Scopes\WorkspaceScope;
+use App\Jobs\ProcessFeedbackBatch;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -14,7 +15,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
 use Exception;
 
 class ProcessCsvJob implements ShouldQueue
@@ -78,8 +78,6 @@ class ProcessCsvJob implements ShouldQueue
             return;
         }
 
-        // Get workspace
-        // BUG FIX: Removed global scoping
         $workspace = Workspace::withoutGlobalScope(WorkspaceScope::class)->find($this->workspaceId);
         if (!$workspace) {
             Log::error('Workspace not found', ['workspace_id' => $this->workspaceId]);
@@ -102,6 +100,21 @@ class ProcessCsvJob implements ShouldQueue
         }
 
         try {
+            // Create CSV Upload Record
+            $csvUpload = CsvUpload::create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $this->userId,
+                'file_name' => basename($this->filePath),
+                'file_path' => $this->filePath,
+                'original_name' => basename($this->filePath),
+                'status' => 'processing',
+                'metadata' => [
+                    'uploaded_at' => now()->toISOString(),
+                ], 
+            ]);
+
+            $feedbackData = [];
+
             // Open CSV file
             $file = Storage::readStream($this->filePath);
 
@@ -132,25 +145,28 @@ class ProcessCsvJob implements ShouldQueue
             $currentUsage = $workspace->ai_calls_today;
 
             // Process CSV in chunks
-            while (($row = fgetcsv($file)) !== false) {
-                
-                // Fix: Stop if we hit the limit during process
-                if ($currentUsage >= 100) {
-                    Log::info("Quota hit during processing. Stopping.");
-                    break;
-                }
-                
+            while (($row = fgetcsv($file)) !== false) {          
                 $rowCount++;
 
+                // Stop if quota exceeded
+                if ($workspace->hasExceededAiQuota()) {
+                    Log::warning('Quota exceeded during CSV processing', [
+                        'workspace_id' => $workspace->id,
+                        'processed_rows' => $rowCount - 1,
+                    ]);
+                    break;
+                }
+
                 try {
-                    $data = $this->processCsvRow($row, $headers, $textColumnIndex, $workspace);
+                    $data = $this->processCsvRow($row, $headers, $textColumnIndex, $workspace, $csvUpload);
                     if ($data) {
                         $feedbackItem = FeedbackItem::create($data);
-                        // Fix: Increment workspace data
-                        $workspace->increment('ai_calls_today');
+                        $feedbackData[] = [
+                            'id' => $feedbackItem->id,
+                            'text' => $feedbackItem->text,
+                        ];
                         // Fix: Increment local counter
                         $currentUsage++;
-                        ProcessFeedbackItem::dispatch($feedbackItem->id, $workspace->id);
                         $processedCount++;
                     }
                 } catch (Exception $e) {
@@ -160,10 +176,22 @@ class ProcessCsvJob implements ShouldQueue
                         'workspace_id' => $this->workspaceId,
                     ]);
                     $failedCount++;
+                    $csvUpload->increment('failed_rows');
                 }
             }
 
             fclose($file);
+
+            // Update CSV Upload with total rows
+            $csvUpload->update(['total_rows' => $rowCount]);
+
+            if (!empty($feedbackData)) {
+                // Dispatch unified batch proccessing job
+                ProcessFeedbackBatch::dispatch($csvUpload->id, $feedbackData)
+                    ->onQueue('feedback-processing');
+            } else {
+                $csvUpload->update(['status' => 'completed']);
+            }
 
             // Log processing results
             Log::info('CSV processing completed', [
@@ -186,6 +214,7 @@ class ProcessCsvJob implements ShouldQueue
                 'trace' => $e->getTraceAsString(),
             ]);
 
+            $csvUpload->update(['status' => 'failed']);
             $this->fail($e);
         }
     }
@@ -211,7 +240,7 @@ class ProcessCsvJob implements ShouldQueue
     /**
      * Process a single CSV row.
      */
-    private function processCsvRow(array $row, array $headers, int $textColumnIndex, Workspace $workspace): ?array
+    private function processCsvRow(array $row, array $headers, int $textColumnIndex, Workspace $workspace, CsvUpload $csvUpload): ?array
     {
         // Skip empty rows
         if (empty($row[$textColumnIndex])) {
@@ -220,25 +249,31 @@ class ProcessCsvJob implements ShouldQueue
 
         // Prepare metadata from other columns
         $metadata = [];
+        $source = 'csv_upload';
         foreach ($headers as $index => $header) {
-            if ($index === $textColumnIndex && !isset($row[$index])) {
+            if ($index === $textColumnIndex) {
                 continue;
             }
-        }
 
-        // Fix: Check if this column is 'source'
-        if (strtolower($header) === 'source') {
-            $source = $row[$index];
-        } else {
-            $metadata[$header] = $row[$index];
+            if (!isset($row[$index]) || $row[$index] === '') {
+                continue;
+            }
+
+            $lowerHeader = strtolower(trim($header));
+            if ($lowerHeader === 'source') {
+                $source = $row[$index];
+            } else {
+                $metadata[$header] = $row[$index];
+            }
         }
 
         // Create feedback item (initially with pending status)
         return [
             'workspace_id' => $workspace->id,
-            'text' => $row[$textColumnIndex],
+            'csv_upload_id' => $csvUpload->id,
+            'text' => trim($row[$textColumnIndex]),
             'source' => $source,
-            'metadata' => json_encode($metadata),
+            'metadata' => $metadata,
             'status' => 'pending',
         ];
     }
