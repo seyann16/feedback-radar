@@ -2,14 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\FeedbackItem;
-use App\Models\Workspace;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
-use Rubix\ML\Clusterers\KMeans;
-use Rubix\ML\Datasets\Unlabeled;
 
 /**
  * Service for extracting themes from feedback using AI and grouping algorithms
@@ -54,7 +49,7 @@ class ThemeExtractionService
         $texts = $feedbackItems->pluck('text')->toArray();
         $preprocessedTexts = $this->preprocessBatch($texts);
 
-        // Step 2: Get embeddings (with caching)
+        // Step 2: Get embeddings (with caching and fallback)
         $embeddings = $this->getEmbeddings($preprocessedTexts);
 
         // Step 3: Cluster similar feedback
@@ -93,7 +88,7 @@ class ThemeExtractionService
     }
 
     /**
-     * Get embeddings from Hugging Face model with circuit breaker pattern.
+     * Get embeddings from AI service or fallback to tf-idf
      */
     private function getEmbeddings(array $texts): array
     {
@@ -128,31 +123,98 @@ class ThemeExtractionService
      */
     private function clusterEmbeddings(array $embeddings, int $k): array
     {
-       // Step 1: Prepare the data.
-       $dataset = new Unlabeled($embeddings);
+        // 1. Safety Checks
+        if (empty($embeddings)) return [];
+        if ($k <= 0) return [];
+        if ($k >= count($embeddings)) {
+            // More clusters than items? Just return each item as its own cluster.
+            $result = [];
+            foreach (array_keys($embeddings) as $index) {
+                $result[] = [$index];
+            }
+            return $result;
+        }
 
-       // Step 2: Setup the model (the estimator)
-       $estimator = new KMeans($k);
+        // 2. Initialize Centroids: Pick k random points as starting centers
+        // We use array_rand to get random keys from the input array
+        $randomKeys = array_rand($embeddings, $k);
+        // Ensure $randomKeys is an array (array_rand returns int if k=1)
+        if (!is_array($randomKeys)) {
+            $randomKeys = [$randomKeys];
+        }
+        
+        $centroids = [];
+        foreach ($randomKeys as $key) {
+            $centroids[] = $embeddings[$key];
+        }
 
-       // Step 3: Train the model
-       $estimator->train($dataset);
+        $assignments = [];
+        $dimensionality = count($embeddings[0]); // e.g., 384 dimensions
+        $maxIterations = 10; // Cap loops for speed (usually converges in 5-8)
 
-       // Step 4: Make predictions
-       $clusterIds = $estimator->predict($dataset);
+        // 3. The Loop
+        for ($iter = 0; $iter < $maxIterations; $iter++) {
+            $clusters = array_fill(0, $k, []); // Reset buckets: [0 => [], 1 => [], ...]
+            $newAssignments = [];
 
-       // Step 5: Organize the results
-       $groupedResults = [];
+            // A. Assignment Step: Assign each point to the closest centroid
+            foreach ($embeddings as $index => $vector) {
+                $bestCluster = 0;
+                $minDistSq = PHP_FLOAT_MAX;
 
-       foreach ($clusterIds as $index => $clusterId) {
-            // Find the original embedding using the index
-            $originalData = $embeddings[$index];
+                // Check distance to every centroid
+                foreach ($centroids as $cIndex => $centroid) {
+                    // Manual distance calculation (Squared Euclidean) is faster than array_sum/map
+                    $distSq = 0.0;
+                    for ($d = 0; $d < $dimensionality; $d++) {
+                        // Optimization: Do the math inline
+                        $diff = $vector[$d] - $centroid[$d];
+                        $distSq += $diff * $diff;
+                    }
 
-            // Put it into correct group bucket
-            $groupedResults[$clusterId][] = $originalData;
-       }
+                    if ($distSq < $minDistSq) {
+                        $minDistSq = $distSq;
+                        $bestCluster = $cIndex;
+                    }
+                }
 
-       return $groupedResults;
-    }  
+                $clusters[$bestCluster][] = $index;
+                $newAssignments[$index] = $bestCluster;
+            }
+
+            // B. Convergence Check: If nothing moved, stop early
+            if ($newAssignments === $assignments) {
+                break;
+            }
+            $assignments = $newAssignments;
+
+            // C. Update Step: Move centroids to the average of their cluster
+            foreach ($clusters as $cIndex => $indices) {
+                $count = count($indices);
+                if ($count === 0) continue; // Skip empty clusters
+
+                // Initialize a zero vector
+                $newCentroid = array_fill(0, $dimensionality, 0.0);
+
+                // Sum up all vectors in this cluster
+                foreach ($indices as $idx) {
+                    $vec = $embeddings[$idx];
+                    for ($d = 0; $d < $dimensionality; $d++) {
+                        $newCentroid[$d] += $vec[$d];
+                    }
+                }
+
+                // Divide by count to get average
+                for ($d = 0; $d < $dimensionality; $d++) {
+                    $centroids[$cIndex][$d] = $newCentroid[$d] / $count;
+                }
+            }
+        }
+
+        // Returns: [ 0 => [text_id_1, text_id_5], 1 => [text_id_2] ... ]
+        return $clusters;
+    }
+
     
     /**
      * Extract keywords for each cluster using frequency analysis
@@ -175,7 +237,7 @@ class ThemeExtractionService
             $combinedText = implode(' ', $clusterTexts);
 
             // Simple keyword extraction based on frequency
-            $words = explode(' ', $combinedText);
+            $words = str_word_count($combinedText, 1);
             $wordFreq = array_count_values($words);
             arsort($wordFreq);
 
@@ -221,7 +283,7 @@ class ThemeExtractionService
             // Calculate percentages
             $total = array_sum($sentimentCounts);
             foreach ($sentimentCounts as $key => $count) {
-                $theme['sentiment_percentages']['key'] = $total > 0 ? round(($count / $total) * 100) : 0;
+                $theme['sentiment_percentages'][$key] = $total > 0 ? round(($count / $total) * 100) : 0;
             }
         }
 

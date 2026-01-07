@@ -25,6 +25,10 @@ class AiService
     const HUGGINGFACE_MODEL = "distilbert/distilbert-base-uncased-finetuned-sst-2-english";
     const OPENROUTER_MODEL = "openai/gpt-5.2-pro";
 
+    // Embedding Model
+    const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
+    const EMBEDDING_BATCH_SIZE = 20;
+
     // Sentiment keywords for fallback
     const POSITIVE_KEYWORDS = [
         'great', 'good', 'excellent', 'awesome', 'love', 'best', 'perfect', 'happy',
@@ -316,37 +320,11 @@ class AiService
    public function extractThemes(string $text): array
    {
         $text = strtolower(trim($text));
-
-        // Remove common stop words
-        $stopWords = ['the', 'and', 'for', 'that', 'this', 'with', 'have', 'from', 'they', 'what'];
-        $words = array_diff(
-            preg_split('/\s+/', $text),
-            $stopWords
-        );
-
-        // Count word frequencies
+        $words = array_filter(preg_split('/\s+/', $text));
         $wordCounts = array_count_values($words);
         arsort($wordCounts);
 
-        // Filter out very short words and numbers
-        $themes = [];
-        foreach ($wordCounts as $word => $count) {
-            if (strlen($word) > 3 && $count > 1 && !in_array($word, self::POSITIVE_KEYWORDS) && !in_array($word, self::NEGATIVE_KEYWORDS) && !is_numeric($word)) {
-                $themes[] = $word;
-
-                if (count($themes) >= 10) {
-                    break;
-                }
-            }
-        }
-
-        // If we dont have enough themes, add some based on content
-        if (count($themes) < 3) {
-            $themes = array_merge($themes, $this->extractThemesFromContent($text));
-            $themes = array_slice(array_unique($themes), 0, 10);
-        }
-        
-        return $themes;
+        return array_slice(array_keys($wordCounts), 0, 5);
    }
 
    /**
@@ -519,5 +497,81 @@ class AiService
             'openrouter_configured' => !empty($this->openRouterToken),
             'can_make_calls' => $this->canMakeAiCall(),
         ];
+   }
+
+   /**
+    * Generate vector embeddings for a list of text using Hugging Face.
+    */
+   public function getEmbeddings(array $texts): array
+   {
+        // 1. Validation and Health Checks
+        if (empty($texts)) {
+            return [];
+        }
+
+        if (!$this->huggingFaceToken) {
+            throw new \Exception('Hugging Face token is not configured.');
+        }
+
+        if (!$this->canMakeAiCall() || $this->isCircuitBreakerOpen()) {
+            throw new \Exception('AI Service is currently unavailable unavailable (Rate Limit or Circuit Breaker).');
+        }
+
+        // 2. Prepare batches to respect API payload
+        $batches = array_chunk($texts, self::EMBEDDING_BATCH_SIZE);
+        $allEmbeddings = [];
+
+        foreach ($batches as $batchIndex => $batch) {
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => 'Bearer ' . $this->huggingFaceToken,
+                    'Content-Type' => 'application/json'
+                ])
+                ->timeout(15)
+                ->retry(2, 200)
+                ->post('https://api-inference.huggingface.co/models/' . self::EMBEDDING_MODEL, [
+                    'inputs' => $batch,
+                    'options' => [
+                        'wait_for_model' => true
+                    ]
+                ]);
+
+                if ($response->failed()) {
+                    throw new \Exception('Hugging Face API Error: ' . $response->status());
+                }
+
+                $data = $response->json();
+
+                // 3. Validate Response Structure
+                if (!is_array($data) || empty($data)) {
+                    throw new \Exception('Received empty or invalid response from Embedding API');
+                }
+
+                // Check for specific HF error format
+                if (isset($data['error'])) {
+                    throw new \Exception('Hugging Face Model Error: ' . ($data['error'] ?? 'Unknown'));
+                }
+
+                // Merge results
+                $allEmbeddings = array_merge($allEmbeddings, $data);
+
+                if (count($batches) > 1) {
+                    usleep(200000);
+                }
+            } catch (\Exception $e) {
+                $this->recordFailure();
+
+                Log::error('Embedding generation failed for batch ' . $batchIndex, [
+                    'error' => $e->getMessage(),
+                    'batch_size' => count($batch)
+                ]);
+
+                throw $e;
+            }
+        }
+
+        $this->resetFailures();
+
+        return $allEmbeddings;
    }
 }
