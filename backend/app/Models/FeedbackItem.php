@@ -20,6 +20,7 @@ class FeedbackItem extends Model
      */
     protected $fillable = [
         'workspace_id',
+        'csv_upload_id',
         'source',
         'text',
         'sentiment',
@@ -60,6 +61,11 @@ class FeedbackItem extends Model
             ->withTimestamps()
             ->withPivot('relevance_score')
             ->using(FeedbackItemTheme::class);
+    }
+
+    public function csvUpload()
+    {
+        return $this->belongsTo(CsvUpload::class);
     }
 
     /**
