@@ -83,18 +83,30 @@ class ProcessFeedbackBatch implements ShouldQueue
         }
     }
 
-    private function processSentiments(AiService $aiService, Workspace $workspace, CsvUpload $csvUpload): void
+    private function processSentiments(AiService $aiService, Workspace $workspace, CsvUpload $csvUpload): int
     {
-        DB::transaction(function () use ($aiService, $workspace, $csvUpload) {
+        // Fix: Avoid Race Conditions
+        $processedCount = 0;
+        $quotaUsed = 0;
+        
+        DB::transaction(function () use ($aiService, $workspace, $csvUpload, &$processedCount, &$quotaUsed) {
+            // Lock workspace for the entire batch
+            $lockedWorkspace = Workspace::where('id', $workspace->id)
+                ->lockForUpdate()
+                ->first();
+                
+            // Check quota once for the entire batch
+            $itemsToProcess = count($this->feedbackIds);
+            $availableQuota = $lockedWorkspace->getRemainingAiCalls();
+            
+            if ($availableQuota < $itemsToProcess) {
+                throw new \Exception("Insufficient AI quota. Available: {$availableQuota}, Needed: {$itemsToProcess}");
+            }
+            
             foreach ($this->feedbackIds as $index => $feedbackId) {
                 $feedbackItem = FeedbackItem::find($feedbackId);
 
                 if (!$feedbackItem) continue;
-
-                // Check quota before each item
-                if ($workspace->hasExceededAiQuota()) {
-                    throw new \Exception('AI quota exceeded during batch processing');
-                }
 
                 try {
                     // Get sentiment
@@ -113,12 +125,9 @@ class ProcessFeedbackBatch implements ShouldQueue
                             ]
                         ),
                     ]);
-
-                    // Increment workspace quota
-                    $workspace->incrementAiCalls();
-
-                    // Updadte CSV upload progress
-                    $csvUpload->increment('processed_rows');
+                    
+                    $processedCount++;
+                    $quotaUsed++;
                 } catch (\Exception $e) {
                     $feedbackItem->update([
                         'status' => 'failed',
@@ -133,7 +142,19 @@ class ProcessFeedbackBatch implements ShouldQueue
                     ]);
                 }
             }
+            
+            // Update quota once for the entire batch
+            if ($quotaUsed > 0) {
+                $lockedWorkspace->increment('ai_calls_today', $quotaUsed);
+            }
         });
+        
+        // Update CSV Upload Progress
+        if ($processedCount > 0) {
+            $csvUpload->increment('processed_rows', $processedCount);
+        }
+        
+        return $processedCount;
     }
 
     private function extractAndAssignThemes(ThemeExtractionService $themeService, CsvUpload $csvUpload, Workspace $workspace): void
