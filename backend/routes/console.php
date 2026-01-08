@@ -4,6 +4,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
+use App\Jobs\BatchThemeExtraction;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -23,3 +24,12 @@ Schedule::call(function (): void {
         }
     }
 })->hourly();
+
+// Run nightly theme extraction for all workspaces
+Schedule::call(function () {
+    $workspaces = Workspace::all();
+    foreach ($workspaces as $workspace) {
+        BatchThemeExtraction::dispatch($workspace->id)
+            ->onQueue('theme-extraction');
+    }
+})->dailyAt('02:00')->name('nightly-theme-extraction');
