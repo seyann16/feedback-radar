@@ -12,7 +12,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 // Protected Routes (authentication required)
-Route::middleware(['auth:sanctum', 'workspace.context'])->group(function (){
+Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->group(function (){
     // New: Route for manual token refresh
     Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
     
