@@ -55,6 +55,7 @@ return new class extends Migration
             $table->index(['workspace_id', 'created_at']);
             $table->index(['workspace_id', 'sentiment']);
             $table->index(['workspace_id', 'status']);
+            $table->index(['created_at']);
         });
     }
 

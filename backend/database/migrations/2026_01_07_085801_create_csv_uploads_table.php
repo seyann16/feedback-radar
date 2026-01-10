@@ -24,6 +24,8 @@ return new class extends Migration
             $table->enum('status', ['pending', 'processing', 'completed', 'failed'])->default('pending');
             $table->json('metadata')->nullable();
             $table->timestamps();
+            
+            $table->index(['workspace_id', 'created_at']);
         });
 
         Schema::table('feedback_items', function (Blueprint $table) {

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->index(['workspace_id', 'last_processed_at']);
+            $table->index(['workspace_id', 'item_count']);
             $table->unique(['workspace_id', 'name']);
         });
     }
