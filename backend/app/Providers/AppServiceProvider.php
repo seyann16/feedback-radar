@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
+use App\Models\User;
+use App\Models\Workspace;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +22,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::define('manage-cache', function (User $user, Workspace $workspace) {
+            // Allow if user is a global admin
+            if ($user->hasRole('admin')) {
+                return true;
+            }
+            
+            // Allow if user belongs to this specific workspace and is the owner
+            $member = $user->workspaces()
+                           ->where('id', $workspace->id)
+                           ->first();
+                           
+            return $member && $member->pivot->role === 'owner';
+        });
     }
 }
