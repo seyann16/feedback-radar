@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FeedbackSentiment;
 use App\Enums\FeedbackStatus;
+use App\Services\DashboardService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,21 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class FeedbackItem extends Model
 {
     use HasFactory, SoftDeletes;
+    
+    // Cache invalidation
+    protected static function booted()
+    {
+        static::created(function ($feedbackItem) {
+            // Invalidate dashboard cache when new feedback arrives
+            app(DashboardService::class)->invalidateCache($feedbackItem->workspace_id);
+        });
+        
+        static::updated(function ($feedbackItem) {
+            if ($feedbackItem->isDirty('sentiment')) {
+                app(DashboardService::class)->invalidateCache($feedbackItem->workspace_id);
+            }
+        });
+    }
 
     /**
      * The attributes that are mass assignable.

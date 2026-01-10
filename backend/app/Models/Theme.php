@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DashboardService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,6 +13,13 @@ use Illuminate\Support\Carbon;
 class Theme extends Model
 {
     use HasFactory, SoftDeletes;
+    
+    protected static function booted()
+    {
+        static::updated(function ($theme) {
+            app(DashboardService::class)->invalidateCache($theme->workspace_id);
+        });
+    }
 
     protected $fillable =
     [
@@ -211,7 +219,7 @@ class Theme extends Model
         $this->update([
             'keywords' => $mergedKeywords,
             'sentiment_distribution' => $mergedSentiment,
-            'item_count' => count($mergedKeywords),
+            'item_count' => $this->item_count + $otherTheme->item_count,
             'last_processed_at' => now(),
         ]);
 
