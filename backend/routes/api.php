@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\DashboardController;
 
 // Public auth routes (no authentication required)
 Route::post('/register', [AuthController::class, 'register']);
@@ -77,4 +78,25 @@ Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->group
     Route::get('/ai/health', [AiHealthController::class, 'health']);
     Route::get('/ai/usage', [AiHealthController::class, 'usage']);
     Route::post('/ai/reset-circuit-breaker', [AiHealthController::class, 'resetCircuitBreaker']);
+});
+
+// Dashboard API Routes
+Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->prefix('dashboard')->group(function () {
+    // Main dashboard endpoint (all data)
+    Route::get('/', [DashboardController::class, 'index']);
+    
+    // Individual endpoints for specific data
+    Route::get('/summary', [DashboardController::class, 'summary']);
+    Route::get('/sentiment-trend', [DashboardController::class, 'sentimentTrend']);
+    Route::get('/themes', [DashboardController::class, 'themes']);
+    Route::get('/activity', [DashboardController::class, 'activity']);
+    Route::get('/quota', [DashboardController::class, 'quota']);
+    
+    // Cache management (admin only)
+    Route::middleware(['can:manage-cache,workspace'])->group(function () {
+        Route::post('/workspace/{workspace}/refresh-cache', [DashboardController::class, 'refreshCache']);
+        Route::get('/workspace/{workspace}/cache-stats', [DashboardController::class, 'cacheStats']);
+        // Cache health endpoint
+        Route::get('/workspace/{workspace}/cache-health', [DashboardController::class, 'cacheHealth']);
+    });
 });
