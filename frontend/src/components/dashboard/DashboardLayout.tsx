@@ -6,10 +6,9 @@ import {
   Download,
   RefreshCw,
   Calendar,
-  Users,
+  MessageSquare, // Changed icon to represent feedback
   TrendingUp,
   AlertCircle,
-  BarChart3,
 } from "lucide-react";
 import ThemeCards from "./ThemeCards";
 import SentimentChart from "./SentimentChart";
@@ -19,7 +18,7 @@ export interface DashboardSummaryStats {
   positive_pct: number;
   neutral_pct: number;
   negative_pct: number;
-  active_users: number;
+  feedback_today: number;
   total_themes: number;
 }
 
@@ -136,7 +135,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         >
           {activeView === "overview" && (
             <>
-              {/* 1. Main Sentiment Chart (Area) */}
+              {/* 1. Main Sentiment Chart */}
               <SentimentChart
                 workspaceId={workspaceId}
                 days={30}
@@ -181,24 +180,26 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                   </div>
                 </motion.div>
 
-                {/* Active Users Card */}
+                {/* Feedback Today Card (Replaced Active Users) */}
                 <motion.div
                   whileHover={{ y: -4 }}
                   className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6 border border-blue-200"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-700 font-medium">Active Users</p>
+                      <p className="text-blue-700 font-medium">
+                        Feedback Today
+                      </p>
                       <p className="text-3xl font-bold text-blue-800 mt-2">
-                        {stats.active_users}
+                        {stats.feedback_today}
                       </p>
                     </div>
-                    <Users className="w-12 h-12 text-blue-400" />
+                    <MessageSquare className="w-12 h-12 text-blue-400" />
                   </div>
                 </motion.div>
               </div>
 
-              {/* 3. Top Themes Preview (Limit 8) */}
+              {/* 3. Top Themes Preview */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-gray-900">
@@ -216,7 +217,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               </div>
             </>
           )}
-          
+
           {activeView === "themes" && (
             <div className="space-y-6">
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -228,7 +229,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     Discover patterns across all feedback
                   </p>
                 </div>
-                {/* Full Themes View */}
                 <ThemeCards
                   workspaceId={workspaceId}
                   limit={50}
@@ -238,7 +238,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </div>
           )}
 
-         
           {activeView === "trends" && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -273,7 +272,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <div className="flex-1">
           <p className="font-medium text-amber-800">Data Processing</p>
           <p className="text-amber-700 text-sm mt-1">
-            Metrics are updated every 15 minutes. Recent uploads may still be
+            Metrics are updated every 5 minutes. Recent uploads may still be
             processing.
           </p>
         </div>

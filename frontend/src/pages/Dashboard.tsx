@@ -5,59 +5,73 @@ import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import axiosInstance from "../lib/axiosInstance";
 import DashboardLayout, { DashboardSummaryStats } from "./DashboardLayout";
 
-interface ApiStatsResponse {
-  total_feedback: number;
-  sentiment_counts: {
-    positive: number;
-    neutral: number;
-    negative: number;
+// Define the shape of the API response from DashboardController@summary
+interface SummaryApiResponse {
+  data: {
+    total_feedback: number;
+    today_feedback: number;
+    unique_themes: number;
+    sentiment_distribution: {
+      positive: number;
+      negative: number;
+      neutral: number;
+    };
   };
-  active_users_count: number;
-  total_themes_count: number;
+  meta: {
+    endpoint: string;
+    lightweight: boolean;
+  };
 }
 
 const Dashboard: React.FC = () => {
   const { currentWorkspace } = useWorkspaceStore();
   const { addToast } = useUIStore();
   const queryClient = useQueryClient();
-  const [lastUpdated, setLastUpdated] = useState<string>(new Date().toISOString());
+  const [lastUpdated, setLastUpdated] = useState<string>(
+    new Date().toISOString()
+  );
 
+  // 1. Fetch Summary Stats
   const {
-    data: apiStats,
+    data: apiResponse,
     isLoading,
     error,
     refetch,
-  } = useQuery<ApiStatsResponse>({
-    queryKey: ["dashboard-stats", currentWorkspace?.id],
+  } = useQuery<SummaryApiResponse>({
+    queryKey: ["dashboard-summary", currentWorkspace?.id],
     queryFn: async () => {
       if (!currentWorkspace) throw new Error("No workspace selected");
-      
-      const response = await axiosInstance.get("/dashboard/stats", {
-        params: { workspace_id: currentWorkspace.id }
+
+      // Using the actual endpoint from api.php: Route::get('/summary', ...)
+      const response = await axiosInstance.get("/dashboard/summary", {
+        params: { workspace_id: currentWorkspace.id },
       });
       return response.data;
     },
     enabled: !!currentWorkspace?.id,
-    staleTime: 5 * 60 * 1000, 
+    staleTime: 5 * 60 * 1000,
   });
 
+  // 2. Handle Refresh (Trigger backend cache refresh)
   const refreshCacheMutation = useMutation({
     mutationFn: async () => {
       if (!currentWorkspace) return;
-      await axiosInstance.post("/dashboard/refresh-cache", {}, {
-        params: { workspace_id: currentWorkspace.id },
-      });
+      // Matching api.php: Route::post('/workspace/{workspace}/refresh-cache', ...)
+      await axiosInstance.post(
+        `/dashboard/workspace/${currentWorkspace.id}/refresh-cache`
+      );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      // Invalidate all dashboard related queries
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-themes"] });
       queryClient.invalidateQueries({ queryKey: ["sentiment-trend"] });
-      
+
       setLastUpdated(new Date().toISOString());
       addToast({
         type: "success",
         title: "Dashboard Refreshed",
-        message: "Analysis cache updated.",
+        message: "Analysis cache updated successfully.",
         duration: 3000,
       });
     },
@@ -66,16 +80,21 @@ const Dashboard: React.FC = () => {
       addToast({
         type: "error",
         title: "Refresh Failed",
-        message: "Could not refresh cache.",
+        message: "Could not refresh cache. You might not have permission.",
         duration: 5000,
       });
     },
   });
 
   const handleExport = () => {
-    addToast({ type: "info", title: "Coming Soon", message: "Export feature in development." });
+    addToast({
+      type: "info",
+      title: "Coming Soon",
+      message: "Export feature in development.",
+    });
   };
 
+  // 3. Loading/Error States
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -87,28 +106,36 @@ const Dashboard: React.FC = () => {
   if (error || !currentWorkspace) {
     return (
       <div className="min-h-screen bg-gray-50 p-8 flex justify-center">
-         <div className="text-center max-w-md">
-            <h2 className="text-xl font-bold text-gray-900">Unable to load Dashboard</h2>
-            <p className="text-gray-600 mt-2">{error ? (error as Error).message : "Select a workspace"}</p>
-            <button onClick={() => refetch()} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">
-              Retry
-            </button>
-         </div>
+        <div className="text-center max-w-md">
+          <h2 className="text-xl font-bold text-gray-900">
+            Unable to load Dashboard
+          </h2>
+          <p className="text-gray-600 mt-2">
+            {error ? (error as Error).message : "Select a workspace"}
+          </p>
+          <button
+            onClick={() => refetch()}
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
 
-  const total = apiStats?.total_feedback || 0;
-  
-  const getPct = (val: number) => total > 0 ? Math.round((val / total) * 100) : 0;
+  // 4. Transform Data for Layout
+  // The backend returns pre-calculated percentages in sentiment_distribution
+  const statsData = apiResponse?.data;
 
   const statsProps: DashboardSummaryStats = {
-    total_feedback: total,
-    positive_pct: getPct(apiStats?.sentiment_counts.positive || 0),
-    neutral_pct: getPct(apiStats?.sentiment_counts.neutral || 0),
-    negative_pct: getPct(apiStats?.sentiment_counts.negative || 0),
-    active_users: apiStats?.active_users_count || 0,
-    total_themes: apiStats?.total_themes_count || 0,
+    total_feedback: statsData?.total_feedback || 0,
+    positive_pct: statsData?.sentiment_distribution.positive || 0,
+    neutral_pct: statsData?.sentiment_distribution.neutral || 0,
+    negative_pct: statsData?.sentiment_distribution.negative || 0,
+    // Backend doesn't track "active_users", so we use "today_feedback" as the activity metric
+    feedback_today: statsData?.today_feedback || 0,
+    total_themes: statsData?.unique_themes || 0,
   };
 
   return (
