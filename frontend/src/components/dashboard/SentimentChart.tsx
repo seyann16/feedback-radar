@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   LineChart,
   Line,
+  AreaChart,
   Area,
   XAxis,
   YAxis,
@@ -47,9 +48,9 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
   showControls = true,
   height = 400,
 }) => {
-  const [chartType, setChartType] = useState<
-    "line" | "area" | "bar" | "stacked"
-  >(initialChartType);
+  const [chartType, setChartType] = useState<"line" | "area" | "bar">(
+    initialChartType,
+  );
   const [timeRange, setTimeRange] = useState<"7d" | "30d" | "90d" | "custom">(
     days === 7 ? "7d" : "30d",
   );
@@ -71,6 +72,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
       const { data } = await axiosInstance.get<{ data: SentimentDataPoint[] }>(
         "dashboard/sentiment-trend",
+        {},
         {
           params: {
             workspace_id: workspaceId,
@@ -482,14 +484,14 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 dataKey="positive"
                 stackId="a"
                 fill="#10b981"
-                radius=[0, 0, 0, 0]
+                radius={[0, 0, 0, 0]}
                 hide={selectedMetric !== "all" && selectedMetric !== "positive"}
               />
               <Bar
                 dataKey="neutral"
                 stackId="a"
                 fill="#f59e0b"
-                radius=[0, 0, 0, 0]
+                radius={[0, 0, 0, 0]}
                 hide={selectedMetric !== "all" && selectedMetric !== "neutral"}
               />
               <Bar

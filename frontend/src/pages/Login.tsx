@@ -41,7 +41,7 @@ const Login: React.FC = () => {
         message: `You're now logged in to ${current_workspace?.name || 'your workspace'}`,
         duration: 5000,
       });
-
+      
       // Navigate to intended destination or dashboard
       navigate(from, { replace: true });
     } catch (err: any) {
