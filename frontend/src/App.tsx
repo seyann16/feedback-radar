@@ -1,5 +1,10 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import Login from "./pages/Login";
@@ -13,6 +18,10 @@ import Dashboard from "./pages/Dashboard";
 import MainLayout from "./components/MainLayout";
 import Feedback from "./pages/Feedback";
 import Settings from "./pages/Settings";
+import {
+  AccessibilityToolbar,
+  SkipNavigation,
+} from "./components/AccessibilityTools";
 
 // Create React Query client
 const queryClient = new QueryClient({
@@ -22,8 +31,11 @@ const queryClient = new QueryClient({
       gcTime: 10 * 60 * 1000, // 10 minutes
       refetchOnWindowFocus: true,
       retry: (failureCount, error: any) => {
-        // No retries for 401/403 errors
-        if (error?.response?.status === 401 || error?.response?.status === 403) {
+        true; // No retries for 401/403 errors
+        if (
+          error?.response?.status === 401 ||
+          error?.response?.status === 403
+        ) {
           return false;
         }
         return failureCount < 3;
@@ -36,9 +48,9 @@ const queryClient = new QueryClient({
         const addToast = useUIStore.getState().addToast;
         if (addToast) {
           addToast({
-            type: 'error',
-            title: 'Operation failed',
-            message: error.response?.data?.message || 'Something went wrong',
+            type: "error",
+            title: "Operation failed",
+            message: error.response?.data?.message || "Something went wrong",
             duration: 5000,
           });
         }
@@ -52,6 +64,10 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <Router>
+          <SkipNavigation />
+
+          <AccessibilityToolbar />
+
           <ToastContainer />
 
           <Routes>
@@ -67,15 +83,15 @@ const App: React.FC = () => {
                 </ProtectedRoute>
               }
             >
-              <Route path="/dashboard" element={<Dashboard />}/>
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/upload" element={<Upload />} />
               <Route path="/feedback" element={<Feedback />} />
-              <Route path="/settings" element={<Settings />}/>
+              <Route path="/settings" element={<Settings />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Route>
 
             {/* 404 fallback */}
-            <Route path="*" element={<Navigate to="/login" replace />}/>
+            <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </Router>
       </ThemeProvider>
