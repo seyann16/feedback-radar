@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FeedbackController;
 
 // Public auth routes (no authentication required)
 Route::post('/register', [AuthController::class, 'register']);
@@ -78,6 +79,9 @@ Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->group
     Route::get('/ai/health', [AiHealthController::class, 'health']);
     Route::get('/ai/usage', [AiHealthController::class, 'usage']);
     Route::post('/ai/reset-circuit-breaker', [AiHealthController::class, 'resetCircuitBreaker']);
+    
+    // Feedback Search Endpoint
+    Route::get('/feedback', [FeedbackController::class, 'index']);
 });
 
 // Dashboard API Routes
