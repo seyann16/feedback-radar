@@ -85,11 +85,19 @@ class ProcessCsvJob implements ShouldQueue
             return;
         }
 
-        // Check quota before processing
-        if ($workspace->ai_calls_today >= 100) {
+        // Check quota before processing using AIQuotaGuard
+        $quotaGuard = app(\App\Services\AIQuotaGuard::class);
+        
+        // Estimate rows by reading file first
+        $estimatedRows = $this->estimateCsvRows();
+        
+        if (!$quotaGuard->checkQuota($workspace, 'csv_processing', $estimatedRows)) {
             Log::warning('Workspace AI quota exceeded', [
                 'workspace_id' => $this->workspaceId,
                 'current_calls' => $workspace->ai_calls_today,
+                'current_monthly' => $workspace->ai_credits_used_this_month,
+                'plan' => $workspace->plan_type,
+                'estimated_rows' => $estimatedRows,
             ]);
 
             // Send notification
@@ -304,6 +312,44 @@ class ProcessCsvJob implements ShouldQueue
     /**
      * Handle a job failure.
      */
+    /**
+     * Estimate number of rows in CSV file for quota checking.
+     * 
+     * @return int Estimated number of data rows
+     */
+    private function estimateCsvRows(): int
+    {
+        try {
+            if (!Storage::exists($this->filePath)) {
+                return 0;
+            }
+
+            $file = Storage::readStream($this->filePath);
+            $rowCount = 0;
+
+            // Count rows (skip header)
+            if ($file) {
+                fgetcsv($file); // Skip header
+                while (fgetcsv($file) !== false) {
+                    $rowCount++;
+                    // Limit counting to first 1000 rows for performance
+                    if ($rowCount >= 1000) {
+                        break;
+                    }
+                }
+                fclose($file);
+            }
+
+            return max(1, $rowCount); // At least 1 for quota estimation
+        } catch (\Exception $e) {
+            Log::warning('Failed to estimate CSV rows, using default', [
+                'file_path' => $this->filePath,
+                'error' => $e->getMessage(),
+            ]);
+            return 1; // Default to 1 row if estimation fails
+        }
+    }
+
     public function failed(\Throwable $exception): void
     {
         Log::error('ProcessCsvJob failed', [

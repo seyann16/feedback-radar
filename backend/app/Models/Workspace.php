@@ -7,35 +7,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Laravel\Paddle\Billable;
 
 class Workspace extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, Billable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
-    protected $fillable = ["name", "settings", "owner_id"];
+    protected $fillable = [
+        "name",
+        "settings",
+        "owner_id",
+        "ai_calls_today",
+        "ai_credits_used_this_month",
+        "plan_type" // Added for tier system
+    ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
-        "settings" => "array", // Automatically cast JSON to array
+        "settings" => "array",
         "ai_calls_today" => "integer",
+        "ai_credits_used_this_month" => "integer",
+        "plan_type" => "string",
     ];
 
     /**
      * Get the owner of the workspace
-     *
-     * This is a one-to-many relationship: one workspace
-     * has one owner (user)
      */
     public function owner(): BelongsTo
     {
@@ -44,14 +42,12 @@ class Workspace extends Model
 
     /**
      * Get all users belonging to this workspace with their roles.
-     *
-     * This is a many-to-many relationship through the pivot table
      */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, "workspace_user")
-            ->withPivot("role") // Include the role from pivot table
-            ->withTimestamps(); // Include pivot timestamps
+            ->withPivot("role")
+            ->withTimestamps();
     }
 
     public function themes(): BelongsToMany
@@ -59,10 +55,13 @@ class Workspace extends Model
         return $this->belongsToMany(Theme::class);
     }
 
+    public function aiQuotaLogs(): HasMany
+    {
+        return $this->hasMany(AIQuotaLog::class);
+    }
+
     /**
      * Check if user has a specific role in this workspace
-     *
-     * This is a helper method for role-based checks
      */
     public function userHasRole(User $user, string $role): bool
     {
@@ -72,52 +71,40 @@ class Workspace extends Model
 
     /**
      * Increment AI calls counter atomically.
-     *
-     * Uses database locking to prevent race conditions
-     * Critical for quota enforcement
      */
     public function incrementAiCalls(): void
     {
-        // Use lockForUpdate to prevent concurrent increments from exceeding quota
         $this->newQuery()
             ->where("id", $this->id)
             ->lockForUpdate()
             ->increment("ai_calls_today");
 
-        // Refresh the model to get updated value
         $this->refresh();
     }
 
     /**
      * Check if workspace has exceeded daily AI quota.
-     *
-     * @param int $dailyLimit The daily limit (default 100)
      */
-    public function hasExceededAiQuota(int $dailyLimit = 100): bool
+    public function hasExceededAiQuota(): bool
     {
-        return $this->ai_calls_today >= $dailyLimit;
+        return $this->ai_calls_today >= $this->daily_limit;
     }
 
     /**
      * Decrement AI calls with atomic lock to prevent race conditions.
-     *
-     * @param int $amount Amount to decrement (default: 1)
-     * @return bool True if successful, false if quota would be exceeded
      */
-    public function decrementAiCalls(int $dailyLimit = 100): bool
+    public function decrementAiCalls(): bool
     {
-        // Use database transaction with row lock
-        return DB::transaction(function () use ($dailyLimit) {
-            // Lock the row for update
+        return DB::transaction(function () {
             $workspace = self::where("id", $this->id)->lockForUpdate()->first();
+            $dailyLimit = $this->daily_limit;
 
-            // Check if decrement would go below 0
             if ($workspace->ai_calls_today >= $dailyLimit) {
                 return false;
             }
 
-            // Perform increment usage
             $workspace->increment("ai_calls_today");
+            $workspace->increment("ai_credits_used_this_month");
 
             return true;
         });
@@ -134,6 +121,7 @@ class Workspace extends Model
         Log::info("AI quota reset", [
             "workspace_id" => $this->id,
             "name" => $this->name,
+            "plan" => $this->plan_type,
         ]);
     }
 
@@ -142,8 +130,7 @@ class Workspace extends Model
      */
     public function getRemainingAiCalls(): int
     {
-        $dailyLimit = 100;
-        return max(0, $dailyLimit - $this->ai_calls_today);
+        return max(0, $this->daily_limit - $this->ai_calls_today);
     }
 
     /**
@@ -155,58 +142,118 @@ class Workspace extends Model
     }
 
     /**
-     * Make AI call with quota check.
-     *
-     * @param callable $aiCall Function that makes the actual AI call
-     * @return mixed Result of AI call or null if quota exceeded
+     * Get plan limits for this workspace.
      */
-    public function makeAiCall(callable $aiCall)
+    public function getPlanLimits(): array
     {
-        if (!$this->canMakeAiCall()) {
-            Log::warning("AI quota exceeded", [
+        $plan = $this->plan_type ?? 'free';
+        return config("billing.plans.{$plan}.limits.ai_calls");
+    }
+
+    /**
+     * Get daily limit based on plan.
+     */
+    public function getDailyLimitAttribute(): int
+    {
+        $limits = $this->getPlanLimits();
+        return $limits['daily'] ?? 10; // Default to 10 if not configured
+    }
+
+    /**
+     * Get monthly limit based on plan.
+     */
+    public function getMonthlyLimitAttribute(): int
+    {
+        $limits = $this->getPlanLimits();
+        return $limits['monthly'] ?? 100; // Default to 100 if not configured
+    }
+
+    /**
+     * Check if workspace is on Pro plan.
+     */
+    public function isPro(): bool
+    {
+        return $this->plan_type === 'pro';
+    }
+
+    /**
+     * Check if workspace is on Demo plan.
+     */
+    public function isDemo(): bool
+    {
+        return $this->plan_type === 'demo';
+    }
+
+    /**
+     * Get all available plans.
+     */
+    public static function getAvailablePlans(): array
+    {
+        return array_keys(config('billing.plans'));
+    }
+
+    /**
+     * Upgrade workspace to a specific plan.
+     * Syncs with Paddle subscription if workspace has one.
+     * Note: Actual subscription changes should come from Paddle webhooks.
+     * This method is for internal plan management.
+     */
+    public function upgradeToPlan(string $plan): bool
+    {
+        if (!in_array($plan, self::getAvailablePlans())) {
+            Log::error("Attempted to upgrade to invalid plan", [
                 "workspace_id" => $this->id,
-                "ai_calls_today" => $this->ai_calls_today,
+                "plan" => $plan,
             ]);
-            return null;
+            return false;
         }
 
-        // Decrement quota atomically
-        if (!$this->decrementAiCalls()) {
-            return null;
-        }
+        $this->update([
+            'plan_type' => $plan,
+            'ai_calls_today' => 0, // Reset daily counter on plan change
+        ]);
 
-        // Record usage
-        UsageRecord::recordAiCall($this->id, "ai_call_made");
+        Log::info("Workspace upgraded to plan", [
+            "workspace_id" => $this->id,
+            "plan" => $plan,
+            "has_paddle_subscription" => $this->subscription() !== null,
+        ]);
 
-        // Make the AI call
-        try {
-            $result = $aiCall();
+        return true;
+    }
 
-            Log::info("AI call successful", [
-                "workspace_id" => $this->id,
-                "remaining_calls" => $this->getRemainingAiCalls(),
-            ]);
+    /**
+     * Downgrade workspace to free plan.
+     */
+    public function downgradeToFree(): bool
+    {
+        return $this->upgradeToPlan('free');
+    }
 
-            return $result;
-        } catch (\Exception $e) {
-            // If ai call fails, refund the quota
-            // $this->incrementAiCalls();
-            Log::error("AI call failed", [
-                "workspace_id" => $this->id,
-                "error" => $e->getMessage(),
-            ]);
+    /**
+     * Get quota summary for display.
+     */
+    public function getQuotaSummary(): array
+    {
+        $limits = $this->getPlanLimits();
 
-            DB::transaction(function () {
-                $workspace = self::where("id", $this->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($workspace->ai_calls_today > 0) {
-                    $workspace->decrement("ai_calls_today");
-                }
-            });
-
-            throw $e;
-        }
+        return [
+            "plan_name" => config("billing.plans.{$this->plan_type}.name", ucfirst($this->plan_type)),
+            "plan_type" => $this->plan_type,
+            "monthly" => [
+                "used" => $this->ai_credits_used_this_month,
+                "limit" => $this->monthly_limit,
+                "remaining" => max(0, $this->monthly_limit - $this->ai_credits_used_this_month),
+                "percentage" => $this->monthly_limit > 0 ?
+                    min(100, round(($this->ai_credits_used_this_month / $this->monthly_limit) * 100, 1)) : 0,
+            ],
+            "daily" => [
+                "used" => $this->ai_calls_today,
+                "limit" => $this->daily_limit,
+                "remaining" => $this->getRemainingAiCalls(),
+                "percentage" => $this->daily_limit > 0 ?
+                    min(100, round(($this->ai_calls_today / $this->daily_limit) * 100, 1)) : 0,
+            ],
+        ];
     }
 }

@@ -175,15 +175,34 @@ class AuthController extends Controller
             $fiveMinutesFromNow = now()->addMinutes(5);
 
             if ($expiresAt && $expiresAt->lt($fiveMinutesFromNow)) {
-                // Token is about to expire, create new one
-                $newToken = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
+                // Use cache lock to prevent race conditions with concurrent requests
+                $lockKey = "token_refresh_{$user->id}";
+                $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 10); // 10 second lock
 
-                // Fix: We wont delete  the old token yet, we will let it expire naturally
-                // This prevents authentication issues during the current request
-                // Schedule old token deletion in 1 minute which is after response is sent
-                \App\Jobs\DeleteOldToken::dispatch($currentToken->id)->delay(now()->addMinute());
+                if ($lock->get()) {
+                    try {
+                        // Re-check token after acquiring lock (double-check pattern)
+                        $user->refresh();
+                        $currentToken = $user->currentAccessToken();
+                        
+                        if ($currentToken instanceof PersonalAccessToken && 
+                            $currentToken->expires_at && 
+                            $currentToken->expires_at->lt($fiveMinutesFromNow)) {
+                            
+                            // Token is about to expire, create new one
+                            $newToken = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
 
-                return $newToken;
+                            // Schedule old token deletion in 1 minute which is after response is sent
+                            \App\Jobs\DeleteOldToken::dispatch($currentToken->id)->delay(now()->addMinute());
+
+                            return $newToken;
+                        }
+                    } finally {
+                        $lock->release();
+                    }
+                }
+                // If lock couldn't be acquired, another request is handling token refresh
+                // Return null to avoid duplicate token creation
             }
         }
 

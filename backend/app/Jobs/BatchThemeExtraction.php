@@ -58,7 +58,7 @@ class BatchThemeExtraction implements ShouldQueue
                 ->where('status', 'processed')
                 ->where(function ($q) {
                     $q->doesntHave('themes')
-                      ->orWhereHas('themes', null, '=', 0)
+                      ->orWhereHas('themes', null, '=', 0);
                 });
                 
             if (!$this->forceRecluster) {

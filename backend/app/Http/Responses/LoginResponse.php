@@ -25,11 +25,11 @@ class LoginResponse implements LoginResponseContract
         // Create a new 15-minute token (token rotation)
         $token = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
         
-        // TODO: Get user's workspaces
-        $workspaces = []; // Temporarily empty
+        $workspaces = $user->workspaces()
+            ->withoutGlobalScopes()
+            ->get();
 
-        // TODO: Get current workspace
-        $currentWorkspace = null; // Temporarily null
+        $currentWorkspace = $workspaces->first(); // Temporarily null
 
         $response = response()->json([
             'token' => $token,

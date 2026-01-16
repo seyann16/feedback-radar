@@ -11,8 +11,20 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Reset AI quotas daily at midnight
+// Reset AI quotas daily at midnight (daily counter)
 Schedule::command('quotas:reset')->dailyAt('00:00');
+
+// Reset monthly AI quotas on the first day of each month
+Schedule::call(function (): void {
+    \App\Models\Workspace::query()
+        ->whereRaw('MONTH(updated_at) != MONTH(NOW()) OR YEAR(updated_at) != YEAR(NOW())')
+        ->orWhereNull('updated_at')
+        ->update(['ai_credits_used_this_month' => 0]);
+    
+    \Illuminate\Support\Facades\Log::info('Monthly AI quota reset completed', [
+        'timestamp' => now()->toIso8601String(),
+    ]);
+})->monthlyOn(1, '00:00')->name('monthly-quota-reset');
 
 // Clean up old temp files every hour
 Schedule::call(function (): void {

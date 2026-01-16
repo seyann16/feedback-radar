@@ -68,24 +68,36 @@ class UploadController extends Controller
         $fileName = Str::uuid() . '.csv';
         $filePath = "{$tempDir}/{$fileName}";
 
+        if ($file->getSize() > 5 * 1024 * 1024) { // 5MB
+            throw ValidationException::withMessages([
+                'csv_file' => ['File size exceeds 5MB limit.'],
+            ]);
+        }
+        
         // Store the file temporarily
         Storage::putFileAs("temp/{$workspaceId}", $file, $fileName);
 
         Log::info('CSV uploaded', [
             'workspace_id' => $workspaceId,
             'user_id' => $user->id,
-            'file_path' => $filePath,
+            // Security: Don't log full file path, only filename
+            'file_name' => $file->getClientOriginalName(),
             'file_size' => $file->getSize(),
-            'original_name' => $file->getClientOriginalName(),
+            'storage_path' => basename($filePath), // Only filename, not full path
         ]);
 
         // Dispatch the CSV processing job
-        ProcessCsvJob::dispatch($filePath, $workspaceId, $user->id)
+        $job = ProcessCsvJob::dispatch($filePath, $workspaceId, $user->id)
             ->onQueue('csv-processing');
+
+        // Get the actual job ID from the dispatch result
+        $jobId = method_exists($job, 'getJobId') 
+            ? $job->getJobId() 
+            : (string) Str::uuid(); // Fallback to UUID if job ID not available
 
         return response()->json([
             'message' => 'CSV uploaded successfully. Processing started.',
-            'job_id' => Str::uuid(), // In production, use actual job ID
+            'job_id' => $jobId,
             'file_name' => $file->getClientOriginalName(),
             'file_size' => $file->getSize(),
             'workspace_id' => $workspaceId,

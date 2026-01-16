@@ -6,15 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     * 
-     * The creates the workspaces table which is the
-     * foundation of the multi - tenant architecture.
-     * 
-     * Each workspace represents a separate customer/tenant
-     * with isolated data
-     */
     public function up(): void
     {
         Schema::create('workspaces', function (Blueprint $table) {
@@ -31,7 +22,6 @@ return new class extends Migration
             $table->timestamps();
             // Soft deletes for data retention (GDPR compliance)
             $table->softDeletes();
-            
             // Indexes for performance
             $table->index('owner_id');
             $table->index('created_at');

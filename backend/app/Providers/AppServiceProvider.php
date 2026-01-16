@@ -27,12 +27,12 @@ class AppServiceProvider extends ServiceProvider
             if ($user->hasRole('admin')) {
                 return true;
             }
-            
+
             // Allow if user belongs to this specific workspace and is the owner
             $member = $user->workspaces()
                            ->where('id', $workspace->id)
                            ->first();
-                           
+
             return $member && $member->pivot->role === 'owner';
         });
     }

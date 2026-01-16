@@ -8,6 +8,7 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\MockBillingController;
 
 // Public auth routes (no authentication required)
 Route::post('/register', [AuthController::class, 'register']);
@@ -103,4 +104,35 @@ Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->prefi
         // Cache health endpoint
         Route::get('/workspace/{workspace}/cache-health', [DashboardController::class, 'cacheHealth']);
     });
+});
+
+// Analytics API Routes
+Route::middleware(['auth:sanctum', 'workspace.context', 'throttle:60,1'])->prefix('analytics')->group(function () {
+    // Comprehensive analytics endpoint (all data)
+    Route::get('/', [\App\Http\Controllers\AnalyticsController::class, 'index']);
+    
+    // Individual analytics endpoints
+    Route::get('/volume-trends', [\App\Http\Controllers\AnalyticsController::class, 'volumeTrends']);
+    Route::get('/source-distribution', [\App\Http\Controllers\AnalyticsController::class, 'sourceDistribution']);
+    Route::get('/sentiment-distribution', [\App\Http\Controllers\AnalyticsController::class, 'sentimentDistribution']);
+    Route::get('/themes-trends', [\App\Http\Controllers\AnalyticsController::class, 'themesWithTrends']);
+    Route::get('/hourly-distribution', [\App\Http\Controllers\AnalyticsController::class, 'hourlyDistribution']);
+    Route::get('/upload-activity', [\App\Http\Controllers\AnalyticsController::class, 'uploadActivity']);
+    Route::get('/performance', [\App\Http\Controllers\AnalyticsController::class, 'performanceMetrics']);
+});
+
+// Billing Routes (protected with rate limiting)
+Route::prefix('workspaces/{workspace}')->middleware(['auth:sanctum', 'throttle:10,1'])->group(function () {
+    Route::get('/billing', [\App\Http\Controllers\BillingController::class, 'getBillingInfo']);
+    Route::post('/billing/checkout', [\App\Http\Controllers\BillingController::class, 'checkout']);
+    Route::post('/billing/cancel', [\App\Http\Controllers\BillingController::class, 'cancelSubscription']);
+    Route::post('/billing/resume', [\App\Http\Controllers\BillingController::class, 'resumeSubscription']);
+    
+    // Keep mock routes for development/testing (remove in production)
+    if (app()->environment('local', 'testing')) {
+        Route::post('/upgrade/pro', [\App\Http\Controllers\MockBillingController::class, 'upgradeToPro']);
+        Route::post('/upgrade/demo', [\App\Http\Controllers\MockBillingController::class, 'upgradeToDemo']);
+        Route::post('/downgrade/free', [\App\Http\Controllers\MockBillingController::class, 'downgradeToFree']);
+        Route::post('/reset-quota', [\App\Http\Controllers\MockBillingController::class, 'resetQuota']);
+    }
 });

@@ -118,10 +118,14 @@ class FeedbackItem extends Model
 
     /**
      * Scope: Search in feedback text.
+     * Searches anywhere in the text field (not just prefix).
+     * Laravel automatically escapes the search term for SQL injection protection.
      */
     public function scopeSearch($query, $searchTerm)
     {
-        return $query->where('text', 'like', "{$searchTerm}%");
+        // Escape special LIKE characters and search anywhere in text
+        $escapedTerm = str_replace(['%', '_'], ['\%', '\_'], $searchTerm);
+        return $query->where('text', 'like', "%{$escapedTerm}%");
     }
 
     /**
