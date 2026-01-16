@@ -58,37 +58,37 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-500 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 flex items-center justify-center p-8">
       <div className="w-full max-w-md">
         {/* Logo/Header */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2">
-            <Radar className="w-8 h-8 text-slate-900" />
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-3">
+            <Radar className="w-10 h-10 text-slate-cool-900" />
+            <h1 className="text-4xl font-bold text-slate-cool-900 mb-2">
               Feedback Radar
             </h1>
           </div>
-          <p className="text-slate-600">
+          <p className="text-slate-cool-600">
             AI-powered feedback analysis
           </p>
         </div>
 
         {/* Login Card */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 border border-white/20">
+        <div className="bg-white rounded-3xl shadow-clay p-12">
           <h2 className="text-2xl font-semibold text-slate-900 mb-6 text-center">
             Sign in to your account
           </h2>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-red-700 text-sm">{error}</p>
+            <div className="mb-8 p-6 bg-coral-50 rounded-3xl shadow-clay-negative">
+              <p className="text-coral-700 text-sm">{error}</p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
             {/* Email Field */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+              <label htmlFor="email" className="block text-sm font-medium text-slate-cool-700 mb-3">
                 Email address
               </label>
               <input 
@@ -101,18 +101,18 @@ const Login: React.FC = () => {
                     message: 'Invalid email address',
                   },
                 })}
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-colors"
+                className="w-full px-6 py-4 rounded-3xl shadow-clay-inset focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all"
                 placeholder="you@example.com" 
               />
               {errors.email && (
-                <p className="mt-2 text-sm text-red-600">{errors.email.message}</p>
+                <p className="mt-2 text-sm text-coral-600">{errors.email.message}</p>
               )}
             </div>
 
             {/* Password Field */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+              <div className="flex items-center justify-between mb-3">
+                <label htmlFor="password" className="block text-sm font-medium text-slate-cool-700">
                   Password
                 </label>
                 <Link 
@@ -132,11 +132,11 @@ const Login: React.FC = () => {
                     message: 'Password must be at least 8 characters'
                   },
                 })} 
-                className="w-full px-4 py-3 rounded-lg border border-slade-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-colors"
+                className="w-full px-6 py-4 rounded-3xl shadow-clay-inset focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all"
                 placeholder="••••••••"
               />
               {errors.password && (
-                <p className="mt-2 text-sm text-red-600">{errors.password.message}</p>
+                <p className="mt-2 text-sm text-coral-600">{errors.password.message}</p>
               )}
             </div>
 
@@ -144,7 +144,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white font-medium py-3 px-4 rounded-lg hover:from-primary-700 hover:to-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full bg-primary-600 text-white font-medium py-4 px-6 rounded-3xl hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
             >
               {isLoading ? (
                 <span className="flex items-center justify-center">
@@ -160,8 +160,8 @@ const Login: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-slate-200">
-            <p className="text-center text-slate-600">
+          <div className="mt-12 pt-8 border-t border-slate-cool-200">
+            <p className="text-center text-slate-cool-600">
               Don't have an account?{' '}
               <Link
                 to="/register"
@@ -174,7 +174,7 @@ const Login: React.FC = () => {
         </div>
 
         {/* Security Notice */}
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="mt-8 text-center text-sm text-slate-cool-500">
           Your data is secured with 256-bit SSL encryption and 15-minute token rotation.
         </p>
       </div>

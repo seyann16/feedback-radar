@@ -8,7 +8,7 @@ import {
   MoreVertical,
   Filter,
 } from "lucide-react";
-import axiosInstance from "../lib/axiosInstance";
+import axiosInstance from "../../lib/axiosInstance";
 
 interface Theme {
   id: number;
@@ -148,22 +148,25 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
 
   const sentimentColors = {
     positive: {
-      bg: "bg-emerald-50",
-      text: "text-emerald-700",
-      bar: "bg-emerald-500",
-      light: "bg-emerald-100",
+      bg: "bg-mint-50",
+      text: "text-mint-700",
+      bar: "bg-mint-500",
+      light: "bg-mint-100",
+      shadow: "shadow-clay-positive",
     },
     negative: {
-      bg: "bg-rose-50",
-      text: "text-rose-700",
-      bar: "bg-rose-500",
-      light: "bg-rose-100",
+      bg: "bg-coral-50",
+      text: "text-coral-700",
+      bar: "bg-coral-500",
+      light: "bg-coral-100",
+      shadow: "shadow-clay-negative",
     },
     neutral: {
-      bg: "bg-amber-50",
-      text: "text-amber-700",
-      bar: "bg-amber-500",
-      light: "bg-amber-100",
+      bg: "bg-slate-cool-50",
+      text: "text-slate-cool-700",
+      bar: "bg-slate-cool-500",
+      light: "bg-slate-cool-100",
+      shadow: "shadow-clay-neutral",
     },
   };
 
@@ -185,7 +188,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
         {Array.from({ length: limit }).map((_, i) => (
           <div
             key={i}
-            className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-pulse"
+            className="bg-white rounded-3xl shadow-clay p-8 animate-pulse"
           >
             <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
             <div className="flex flex-wrap gap-2 mb-4">
@@ -234,13 +237,13 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
                   <button
                     key={sentiment}
                     onClick={() => setFilter(sentiment)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${
+                    className={`px-6 py-3 rounded-3xl text-sm font-medium capitalize transition-all ${
                       filter === sentiment
                         ? sentiment === "all"
-                          ? "bg-white shadow-sm text-gray-800"
-                          : `${sentimentColors[sentiment].bg} ${sentimentColors[sentiment].text}`
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
+                          ? "bg-white shadow-clay text-gray-800"
+                          : `${sentimentColors[sentiment].bg} ${sentimentColors[sentiment].text} ${sentimentColors[sentiment].shadow}`
+                        : "text-gray-600 hover:text-gray-900 bg-white shadow-clay hover:shadow-clay-positive"
+                    } active:scale-95 active:shadow-clay-pressed`}
                   >
                     {sentiment}
                   </button>
@@ -271,7 +274,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="bg-gray-50 border border-gray-200 rounded-2xl p-12 text-center"
+            className="bg-slate-cool-50 rounded-3xl shadow-clay-neutral p-12 text-center"
           >
             <p className="text-gray-500">
               No themes found matching your filter.
@@ -331,13 +334,13 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
                   {/* Sentiment Bar */}
                   <div className="space-y-2 mb-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-emerald-600 font-medium">
+                      <span className="text-mint-600 font-medium">
                         {theme.sentiment_percentages.positive}%
                       </span>
-                      <span className="text-amber-600 font-medium">
+                      <span className="text-slate-cool-600 font-medium">
                         {theme.sentiment_percentages.neutral}%
                       </span>
-                      <span className="text-rose-600 font-medium">
+                      <span className="text-coral-600 font-medium">
                         {theme.sentiment_percentages.negative}%
                       </span>
                     </div>
@@ -402,12 +405,12 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
 
       {/* Stats Summary */}
       {showControls && themes && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-100"
-        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="bg-gradient-to-r from-mint-50 to-mint-100 rounded-3xl shadow-clay-positive p-8"
+          >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="text-center">
               <div className="text-3xl font-bold text-gray-900">
@@ -416,7 +419,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
               <div className="text-sm text-gray-600">Total Themes</div>
             </div>
             <div className="text-center">
-              <div className="flex items-center justify-center gap-1 text-3xl font-bold text-emerald-600">
+              <div className="flex items-center justify-center gap-1 text-3xl font-bold text-mint-600">
                 {Math.round(
                   themes.reduce(
                     (sum, t) => sum + t.sentiment_percentages.positive,
@@ -425,7 +428,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
                 )}
                 <TrendingUp className="w-5 h-5" />
               </div>
-              <div className="text-sm text-gray-600">Avg Positive</div>
+              <div className="text-sm text-slate-cool-600">Avg Positive</div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-gray-900">
@@ -436,7 +439,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
               <div className="text-sm text-gray-600">Total Items</div>
             </div>
             <div className="text-center">
-              <div className="flex items-center justify-center gap-1 text-3xl font-bold text-rose-600">
+              <div className="flex items-center justify-center gap-1 text-3xl font-bold text-coral-600">
                 {themes.length > 0
                   ? Math.round(
                       themes.reduce(
@@ -447,7 +450,7 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
                   : 0}
                 <TrendingDown className="w-5 h-5" />
               </div>
-              <div className="text-sm text-gray-600">Avg Negative</div>
+              <div className="text-sm text-slate-cool-600">Avg Negative</div>
             </div>
           </div>
         </motion.div>

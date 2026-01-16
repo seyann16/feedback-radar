@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import axiosInstance from "../lib/axiosInstance";
-import DashboardLayout, { DashboardSummaryStats } from "./DashboardLayout";
+import DashboardLayout, { DashboardSummaryStats } from "../components/dashboard/DashboardLayout";
 
 // Define the shape of the API response from DashboardController@summary
 interface SummaryApiResponse {
@@ -97,25 +97,25 @@ const Dashboard: React.FC = () => {
   // 3. Loading/Error States
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
       </div>
     );
   }
 
   if (error || !currentWorkspace) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8 flex justify-center">
-        <div className="text-center max-w-md">
-          <h2 className="text-xl font-bold text-gray-900">
+      <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 p-12 flex justify-center">
+        <div className="text-center max-w-md bg-white rounded-3xl shadow-clay p-8">
+          <h2 className="text-xl font-bold text-slate-cool-900">
             Unable to load Dashboard
           </h2>
-          <p className="text-gray-600 mt-2">
+          <p className="text-slate-cool-600 mt-4">
             {error ? (error as Error).message : "Select a workspace"}
           </p>
           <button
             onClick={() => refetch()}
-            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="mt-6 px-6 py-3 bg-primary-600 text-white rounded-3xl hover:bg-primary-700 transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
           >
             Retry
           </button>

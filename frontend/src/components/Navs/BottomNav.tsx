@@ -5,6 +5,7 @@ import {
   Upload,
   MessageSquare,
   Settings,
+  BarChart3,
   ChevronUp,
   ChevronDown
 } from "lucide-react";
@@ -34,6 +35,11 @@ const BottomNav: React.FC = () => {
       path: '/feedback',
       label: 'Feedback',
       icon: MessageSquare,
+    },
+    {
+      path: '/analytics',
+      label: 'Analytics',
+      icon: BarChart3,
     },
     {
       path: '/settings',

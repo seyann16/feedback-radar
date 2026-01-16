@@ -15,6 +15,40 @@
   --color-primary-700: #1d4ed8;
 
   --color-slate-900: #0f172a;
+
+  /* Claymorphism Color Palette - Psychological Colors */
+  --color-mint-50: #f0fdf4;
+  --color-mint-100: #dcfce7;
+  --color-mint-200: #bbf7d0;
+  --color-mint-300: #86efac;
+  --color-mint-400: #4ade80;
+  --color-mint-500: #22c55e;
+  --color-mint-600: #16a34a;
+  --color-mint-700: #15803d;
+  --color-mint-800: #166534;
+  --color-mint-900: #14532d;
+
+  --color-coral-50: #fff1f2;
+  --color-coral-100: #ffe4e6;
+  --color-coral-200: #fecdd3;
+  --color-coral-300: #fda4af;
+  --color-coral-400: #fb7185;
+  --color-coral-500: #f43f5e;
+  --color-coral-600: #e11d48;
+  --color-coral-700: #be123c;
+  --color-coral-800: #9f1239;
+  --color-coral-900: #881337;
+
+  --color-slate-cool-50: #f8fafc;
+  --color-slate-cool-100: #f1f5f9;
+  --color-slate-cool-200: #e2e8f0;
+  --color-slate-cool-300: #cbd5e1;
+  --color-slate-cool-400: #94a3b8;
+  --color-slate-cool-500: #64748b;
+  --color-slate-cool-600: #475569;
+  --color-slate-cool-700: #334155;
+  --color-slate-cool-800: #1e293b;
+  --color-slate-cool-900: #0f172a;
 }
 
 @layer base {
@@ -32,6 +66,8 @@
     font-family: 'Inter', system-ui, sans-serif;
     font-size: var(--font-size-base);
     line-height: 1.6;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    min-height: 100vh;
   }
 
   /* Focus styles for accessibility */
@@ -46,6 +82,60 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Claymorphism Shadow System */
+/* Lighting Source: Top-Left */
+@layer utilities {
+  /* Positive Clay Shadow - Mint colored */
+  .shadow-clay-positive {
+    box-shadow: 
+      inset -2px -2px 4px rgba(255, 255, 255, 0.9),
+      inset 2px 2px 4px rgba(34, 197, 94, 0.15),
+      8px 8px 16px rgba(34, 197, 94, 0.2),
+      4px 4px 8px rgba(34, 197, 94, 0.1);
+  }
+
+  /* Negative Clay Shadow - Coral colored (NO RED) */
+  .shadow-clay-negative {
+    box-shadow: 
+      inset -2px -2px 4px rgba(255, 255, 255, 0.9),
+      inset 2px 2px 4px rgba(251, 113, 133, 0.15),
+      8px 8px 16px rgba(251, 113, 133, 0.2),
+      4px 4px 8px rgba(251, 113, 133, 0.1);
+  }
+
+  /* Neutral Clay Shadow - Cool Slate */
+  .shadow-clay-neutral {
+    box-shadow: 
+      inset -2px -2px 4px rgba(255, 255, 255, 0.9),
+      inset 2px 2px 4px rgba(100, 116, 139, 0.15),
+      8px 8px 16px rgba(100, 116, 139, 0.2),
+      4px 4px 8px rgba(100, 116, 139, 0.1);
+  }
+
+  /* Default Clay Shadow - Subtle */
+  .shadow-clay {
+    box-shadow: 
+      inset -2px -2px 4px rgba(255, 255, 255, 0.9),
+      inset 2px 2px 4px rgba(0, 0, 0, 0.05),
+      8px 8px 16px rgba(0, 0, 0, 0.08),
+      4px 4px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Pressed/Active Clay Shadow - Inset effect */
+  .shadow-clay-pressed {
+    box-shadow: 
+      inset 4px 4px 8px rgba(0, 0, 0, 0.15),
+      inset -2px -2px 4px rgba(255, 255, 255, 0.5);
+  }
+
+  /* Neumorphic Inset for Inputs - Carved into screen */
+  .shadow-clay-inset {
+    box-shadow: 
+      inset 4px 4px 8px rgba(0, 0, 0, 0.1),
+      inset -4px -4px 8px rgba(255, 255, 255, 0.8);
   }
 }
 

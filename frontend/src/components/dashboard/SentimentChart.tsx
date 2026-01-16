@@ -23,7 +23,7 @@ import {
   Download,
   RefreshCw,
 } from "lucide-react";
-import axiosInstance from "../lib/axiosInstance";
+import axiosInstance from "../../lib/axiosInstance";
 
 interface SentimentDataPoint {
   date: string;
@@ -152,28 +152,28 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                <div className="w-3 h-3 rounded-full bg-mint-500" />
                 <span className="text-sm">Positive</span>
               </span>
-              <span className="font-medium text-emerald-600">
+              <span className="font-medium text-mint-600">
                 {data.positive}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-amber-500" />
+                <div className="w-3 h-3 rounded-full bg-slate-cool-500" />
                 <span className="text-sm">Neutral</span>
               </span>
-              <span className="font-medium text-emerald-600">
+              <span className="font-medium text-slate-cool-600">
                 {data.neutral}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-rose-500" />
+                <div className="w-3 h-3 rounded-full bg-coral-500" />
                 <span className="text-sm">Negative</span>
               </span>
-              <span className="font-medium text-emerald-600">
+              <span className="font-medium text-coral-600">
                 {data.negative}
               </span>
             </div>
@@ -227,7 +227,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div className="bg-white rounded-3xl shadow-clay p-8">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-gray-200 rounded w-1/3"></div>
           <div className="h-64 bg-gray-200 rounded"></div>
@@ -242,13 +242,13 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
   if (error) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-        <p className="text-red-600 font-medium mb-4">
+      <div className="bg-white rounded-3xl shadow-clay-negative p-8 text-center">
+        <p className="text-coral-600 font-medium mb-6">
           Failed to load sentiment data
         </p>
         <button
           onClick={() => refetch()}
-          className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2 mx-auto"
+          className="px-6 py-3 bg-coral-100 text-coral-700 rounded-3xl hover:bg-coral-200 active:scale-95 active:shadow-clay-pressed transition-all shadow-clay flex items-center gap-2 mx-auto"
         >
           <RefreshCw className="w-4 h-4" />
           Retry
@@ -261,10 +261,10 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+      className="bg-white rounded-3xl shadow-clay overflow-hidden"
     >
       {/* Header with Controls */}
-      <div className="p-6 border-b border-gray-100">
+      <div className="p-8 border-b border-slate-cool-100">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Sentiment Trend</h2>
@@ -275,15 +275,15 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
           {showControls && (
             <div className="flex flex-wrap items-center">
-              <div className="flex bg-gray-100 rounded-xl p-1">
+              <div className="flex bg-slate-cool-100 rounded-3xl p-1">
                 {(["7d", "30d", "90d"] as const).map((range) => (
                   <button
                     key={range}
                     onClick={() => setTimeRange(range)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={`px-6 py-3 rounded-3xl text-sm font-medium transition-all active:scale-95 active:shadow-clay-pressed ${
                       timeRange === range
-                        ? "bg-white shadow-sm text-gray-800"
-                        : "text-gray-600 hover:text-gray-900"
+                        ? "bg-white shadow-clay text-gray-800"
+                        : "text-slate-cool-600 hover:text-slate-cool-900"
                     }`}
                   >
                     {range}
@@ -292,11 +292,11 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               </div>
 
               {/* Chart Type Selector */}
-              <div className="flex bg-gray-100 rounded-xl p-1">
+              <div className="flex bg-slate-cool-100 rounded-3xl p-1">
                 <button
                   onClick={() => setChartType("area")}
-                  className={`p-2 rounded-lg transition-colors ${
-                    chartType === "area" ? "bg-white shadow-sm" : ""
+                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
+                    chartType === "area" ? "bg-white shadow-clay" : ""
                   }`}
                   title="Area Chart"
                 >
@@ -304,8 +304,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </button>
                 <button
                   onClick={() => setChartType("line")}
-                  className={`p-2 rounded-lg transition-colors ${
-                    chartType === "line" ? "bg-white shadow-sm" : ""
+                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
+                    chartType === "line" ? "bg-white shadow-clay" : ""
                   }`}
                   title="Line Chart"
                 >
@@ -313,8 +313,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </button>
                 <button
                   onClick={() => setChartType("bar")}
-                  className={`p-2 rounded-lg transition-colors ${
-                    chartType === "bar" ? "bg-white shadow-sm" : ""
+                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
+                    chartType === "bar" ? "bg-white shadow-clay" : ""
                   }`}
                   title="Bar Chart"
                 >
@@ -323,7 +323,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
                 {/* Export Button */}
                 <button
-                  className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                  className="p-3 text-slate-cool-600 hover:text-slate-cool-900 hover:bg-white rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed shadow-clay"
                   title="Export Data"
                 >
                   <Download className="w-4 h-4" />
@@ -337,37 +337,37 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6"
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mt-8"
         >
-          <div className="bg-emerald-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-emerald-700">
+          <div className="bg-mint-50 p-6 rounded-3xl shadow-clay-positive">
+            <div className="text-2xl font-bold text-mint-700">
               {summaryStats.avgPositive}
             </div>
-            <div className="text-sm text-emerald-600">Avg Positive/Day</div>
+            <div className="text-sm text-mint-600">Avg Positive/Day</div>
           </div>
-          <div className="bg-amber-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-amber-700">
+          <div className="bg-slate-cool-50 p-6 rounded-3xl shadow-clay-neutral">
+            <div className="text-2xl font-bold text-slate-cool-700">
               {summaryStats.avgNeutral}
             </div>
-            <div className="text-sm text-amber-600">Avg Positive/Day</div>
+            <div className="text-sm text-slate-cool-600">Avg Neutral/Day</div>
           </div>
-          <div className="bg-rose-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-rose-700">
+          <div className="bg-coral-50 p-6 rounded-3xl shadow-clay-negative">
+            <div className="text-2xl font-bold text-coral-700">
               {summaryStats.avgNegative}
             </div>
-            <div className="text-sm text-rose-600">Avg Negative/Day</div>
+            <div className="text-sm text-coral-600">Avg Negative/Day</div>
           </div>
-          <div className="bg-blue-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-blue-700">
+          <div className="bg-slate-cool-50 p-6 rounded-3xl shadow-clay-neutral">
+            <div className="text-2xl font-bold text-slate-cool-700">
               {summaryStats.total.toLocaleString()}
             </div>
-            <div className="text-sm text-blue-600">Total Feedback</div>
+            <div className="text-sm text-slate-cool-600">Total Feedback</div>
           </div>
-          <div className="bg-purple-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-purple-700">
+          <div className="bg-mint-50 p-6 rounded-3xl shadow-clay-positive">
+            <div className="text-2xl font-bold text-mint-700">
               {summaryStats.positivePercentage}%
             </div>
-            <div className="text-sm text-purple-600">Overall Positive</div>
+            <div className="text-sm text-mint-600">Overall Positive</div>
           </div>
         </motion.div>
       </div>
@@ -395,8 +395,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 type="monotone"
                 dataKey="positive"
                 stackId="1"
-                stroke="#10b981"
-                fill="#10b981"
+                stroke="#22c55e"
+                fill="#22c55e"
                 fillOpacity={0.2}
                 strokeWidth={2}
                 hide={selectedMetric !== "all" && selectedMetric !== "positive"}
@@ -405,8 +405,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 type="monotone"
                 dataKey="neutral"
                 stackId="1"
-                stroke="#f59e0b"
-                fill="#f59e0b"
+                stroke="#64748b"
+                fill="#64748b"
                 fillOpacity={0.2}
                 strokeWidth={2}
                 hide={selectedMetric !== "all" && selectedMetric !== "neutral"}
@@ -415,8 +415,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 type="monotone"
                 dataKey="negative"
                 stackId="1"
-                stroke="#ef4444"
-                fill="#ef4444"
+                stroke="#f43f5e"
+                fill="#f43f5e"
                 fillOpacity={0.2}
                 strokeWidth={2}
                 hide={selectedMetric !== "all" && selectedMetric !== "negative"}
@@ -441,7 +441,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               <Line
                 type="monotone"
                 dataKey="positive"
-                stroke="#10b981"
+                stroke="#22c55e"
                 strokeWidth={3}
                 dot={false}
                 activeDot={{ r: 6 }}
@@ -450,7 +450,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               <Line
                 type="monotone"
                 dataKey="neutral"
-                stroke="#f59e0b"
+                stroke="#64748b"
                 strokeWidth={3}
                 dot={false}
                 hide={selectedMetric !== "all" && selectedMetric !== "neutral"}
@@ -458,7 +458,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               <Line
                 type="monotone"
                 dataKey="negative"
-                stroke="#ef4444"
+                stroke="#f43f5e"
                 strokeWidth={3}
                 dot={false}
                 hide={selectedMetric !== "all" && selectedMetric !== "negative"}
@@ -483,21 +483,21 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               <Bar
                 dataKey="positive"
                 stackId="a"
-                fill="#10b981"
+                fill="#22c55e"
                 radius={[0, 0, 0, 0]}
                 hide={selectedMetric !== "all" && selectedMetric !== "positive"}
               />
               <Bar
                 dataKey="neutral"
                 stackId="a"
-                fill="#f59e0b"
+                fill="#64748b"
                 radius={[0, 0, 0, 0]}
                 hide={selectedMetric !== "all" && selectedMetric !== "neutral"}
               />
               <Bar
                 dataKey="negative"
                 stackId="a"
-                fill="#ef4444"
+                fill="#f43f5e"
                 radius={
                   selectedMetric === "negative" ? [4, 4, 0, 0] : [0, 0, 0, 0]
                 }
@@ -516,10 +516,10 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-blue-700 font-medium">
+                <p className="text-sm text-mint-700 font-medium">
                   Peak Feedback Day
                 </p>
-                <p className="text-gray-900 font-bold mt-1">
+                <p className="text-slate-cool-900 font-bold mt-1">
                   {new Date(summaryStats.peakDay.date).toLocaleDateString(
                     "en-US",
                     {
@@ -531,10 +531,10 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-blue-700">
+                <p className="text-2xl font-bold text-mint-700">
                   {summaryStats.peakDay.total}
                 </p>
-                <p className="text-sm text-blue-600">total feedback</p>
+                <p className="text-sm text-mint-600">total feedback</p>
               </div>
             </div>
           </motion.div>
@@ -543,3 +543,5 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     </motion.div>
   );
 };
+
+export default SentimentChart;

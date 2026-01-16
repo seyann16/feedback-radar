@@ -125,12 +125,8 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     formData.append("csv_file", selectedFile);
 
     try {
-      const response = await axiosInstance.post(`/workspaces/${currentWorkspace.id}/upload-csv`, formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/formdata'
-          }
-        }
+      const response = await axiosInstance.post(`/workspaces/${currentWorkspace.id}/upload-csv`, formData
+        // Note: Do not set Content-Type manually - axios sets it automatically with boundary for FormData
       );
 
       const jobId = response.data.job_id;
@@ -177,7 +173,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     return (
       <button
         onClick={() => document.getElementById("csv-upload-input")?.click()}
-        className="fixed bottom-6 right-6 p-4 bg-primary-600 text-white rounded-full shadow-lg hover:bg-primary-700 transition-colros z-50"
+        className="fixed bottom-8 right-8 p-6 bg-primary-600 text-white rounded-full shadow-clay-positive hover:bg-primary-700 active:scale-95 active:shadow-clay-pressed transition-all z-50"
         aria-label="Upload CSV"
         disabled={isUploading}
       >
@@ -254,19 +250,19 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
       {/* Error Display */}
       {error && (
-        <div className="mt-4 p-5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+        <div className="mt-8 p-6 bg-coral-50 rounded-3xl shadow-clay-negative flex items-start gap-4">
+          <AlertCircle className="h-5 w-5 text-coral-600 shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-red-800 dark:text-red-300">
+            <p className="text-sm font-medium text-coral-800">
               {error}
             </p>
           </div>
           <button
             onClick={() => setError(null)}
-            className="p-1 hover:bg-red-100 dark:hover:bg-red-800 rounded"
+            className="p-2 hover:bg-coral-100 rounded-3xl transition-all active:scale-95"
             aria-label="Dismiss error"
           >
-            <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+            <X className="h-4 w-4 text-coral-600" />
           </button>
         </div>
       )}
@@ -295,10 +291,10 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             </div>
             <button
               onClick={clearPreview}
-              className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"
+              className="p-3 hover:bg-slate-cool-100 rounded-3xl shadow-clay active:scale-95 active:shadow-clay-pressed transition-all"
               aria-label="Remove file"
             >
-              <X className="h-5 w-5 text-slate-500 dark:text-slate-400" />
+              <X className="h-5 w-5 text-slate-cool-500" />
             </button>
           </div>
 
@@ -387,11 +383,11 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
       {/* Instructions */}
       {!preview && !error && (
-        <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-          <h4 className="font-medium text-slate-900 dark:text-white mb-2">
+        <div className="mt-8 p-6 bg-slate-cool-50 rounded-3xl shadow-clay-neutral">
+          <h4 className="font-medium text-slate-cool-900 mb-4">
             CSV Requirements
           </h4>
-          <ul className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
+          <ul className="text-sm text-slate-cool-600 space-y-2">
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-green-500" />
               Maximum file size: 5MB

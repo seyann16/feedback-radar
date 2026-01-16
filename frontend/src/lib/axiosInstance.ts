@@ -1,9 +1,16 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/useAuthStore";
 
+// Validate API URL environment variable
+const API_URL = import.meta.env.VITE_API_URL;
+if (!API_URL) {
+  throw new Error('VITE_API_URL environment variable is required. Please create a .env file in the frontend directory.');
+}
+
 // Create axios instance with base URL
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: API_URL,
+  timeout: 30000, // 30 seconds timeout for all requests
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',

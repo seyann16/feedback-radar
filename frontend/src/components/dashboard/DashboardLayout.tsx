@@ -52,7 +52,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 p-8 md:p-12">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -68,11 +68,11 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <button
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-6 py-3 bg-white rounded-3xl text-slate-cool-700 hover:bg-slate-cool-50 disabled:opacity-50 transition-all shadow-clay active:scale-95 active:shadow-clay-pressed"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -81,7 +81,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </button>
             <button
               onClick={onExport}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-3xl hover:bg-primary-700 transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
             >
               <Download className="w-4 h-4" />
               Export
@@ -90,17 +90,17 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-gray-200">
+        <div className="flex gap-2">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveView(tab.id as any)}
-                className={`flex items-center gap-2 px-6 py-3 border-b-2 font-medium transition-colors ${
+                className={`flex items-center gap-2 px-6 py-3 rounded-3xl font-medium transition-all active:scale-95 active:shadow-clay-pressed ${
                   activeView === tab.id
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-gray-600 hover:text-gray-900"
+                    ? "bg-primary-600 text-white shadow-clay-positive"
+                    : "bg-white text-slate-cool-600 hover:text-slate-cool-900 shadow-clay"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -144,63 +144,63 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 showControls={true}
               />
 
-              {/* 2. KPI Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* 2. KPI Cards - Bento Grid Style */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {/* Positive Sentiment Card */}
                 <motion.div
                   whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl p-6 border border-emerald-200"
+                  className="bg-gradient-to-br from-mint-50 to-mint-100 rounded-3xl p-8 shadow-clay-positive"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-emerald-700 font-medium">
+                      <p className="text-mint-700 font-medium">
                         Positive Feedback
                       </p>
-                      <p className="text-3xl font-bold text-emerald-800 mt-2">
+                      <p className="text-3xl font-bold text-mint-800 mt-2">
                         {stats.positive_pct}%
                       </p>
                     </div>
-                    <TrendingUp className="w-12 h-12 text-emerald-400" />
+                    <TrendingUp className="w-12 h-12 text-mint-400" />
                   </div>
                 </motion.div>
 
                 {/* Total Themes Card */}
                 <motion.div
                   whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl p-6 border border-amber-200"
+                  className="bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 rounded-3xl p-8 shadow-clay-neutral"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-amber-700 font-medium">Total Themes</p>
-                      <p className="text-3xl font-bold text-amber-800 mt-2">
+                      <p className="text-slate-cool-700 font-medium">Total Themes</p>
+                      <p className="text-3xl font-bold text-slate-cool-800 mt-2">
                         {stats.total_themes}
                       </p>
                     </div>
-                    <Filter className="w-12 h-12 text-amber-400" />
+                    <Filter className="w-12 h-12 text-slate-cool-400" />
                   </div>
                 </motion.div>
 
                 {/* Feedback Today Card (Replaced Active Users) */}
                 <motion.div
                   whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6 border border-blue-200"
+                  className="bg-gradient-to-br from-mint-50 to-mint-100 rounded-3xl p-8 shadow-clay-positive"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-700 font-medium">
+                      <p className="text-mint-700 font-medium">
                         Feedback Today
                       </p>
-                      <p className="text-3xl font-bold text-blue-800 mt-2">
+                      <p className="text-3xl font-bold text-mint-800 mt-2">
                         {stats.feedback_today}
                       </p>
                     </div>
-                    <MessageSquare className="w-12 h-12 text-blue-400" />
+                    <MessageSquare className="w-12 h-12 text-mint-400" />
                   </div>
                 </motion.div>
               </div>
 
               {/* 3. Top Themes Preview */}
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <div className="bg-white rounded-3xl shadow-clay p-8">
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-gray-900">
                     Top Themes
@@ -219,8 +219,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           )}
 
           {activeView === "themes" && (
-            <div className="space-y-6">
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="space-y-8">
+              <div className="bg-white rounded-3xl shadow-clay p-8">
                 <div className="mb-6">
                   <h2 className="text-xl font-bold text-gray-900">
                     All Themes
@@ -266,12 +266,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
-        className="mt-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3"
+        className="mt-8 p-6 bg-slate-cool-50 rounded-3xl shadow-clay-neutral flex items-start gap-4"
       >
-        <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-slate-cool-600 mt-0.5" />
         <div className="flex-1">
-          <p className="font-medium text-amber-800">Data Processing</p>
-          <p className="text-amber-700 text-sm mt-1">
+          <p className="font-medium text-slate-cool-800">Data Processing</p>
+          <p className="text-slate-cool-700 text-sm mt-1">
             Metrics are updated every 5 minutes. Recent uploads may still be
             processing.
           </p>

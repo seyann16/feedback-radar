@@ -12,12 +12,14 @@ import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ToastContainer from "./components/ToastContainer";
 import ThemeProvider from "./components/ThemeProvider";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { useUIStore } from "./stores/useUIStore";
 import Upload from "./pages/Upload";
 import Dashboard from "./pages/Dashboard";
 import MainLayout from "./components/MainLayout";
 import Feedback from "./pages/Feedback";
 import Settings from "./pages/Settings";
+import Analytics from "./pages/Analytics";
 import {
   AccessibilityToolbar,
   SkipNavigation,
@@ -61,16 +63,17 @@ const queryClient = new QueryClient({
 
 const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <Router>
-          <SkipNavigation />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <Router>
+            <SkipNavigation />
 
-          <AccessibilityToolbar />
+            <AccessibilityToolbar />
 
-          <ToastContainer />
+            <ToastContainer />
 
-          <Routes>
+            <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="register" element={<Register />} />
@@ -84,6 +87,7 @@ const App: React.FC = () => {
               }
             >
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/analytics" element={<Analytics />} />
               <Route path="/upload" element={<Upload />} />
               <Route path="/feedback" element={<Feedback />} />
               <Route path="/settings" element={<Settings />} />
@@ -99,6 +103,7 @@ const App: React.FC = () => {
       {/* React Query Dev Tools for Development Only */}
       {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
+    </ErrorBoundary>
   );
 };
 

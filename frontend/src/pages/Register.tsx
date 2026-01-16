@@ -57,23 +57,23 @@ const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-500 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 flex items-center justify-center p-8">
       <div className="w-full max-w-md">
         {/* Logo/Header */}
-        <div className="text-center mb-8">
-          <div className="flex items-center gap-2">
-            <Radar className="w-8 h-8 mr-2" />
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">
+        <div className="text-center mb-12">
+          <div className="flex items-center gap-3">
+            <Radar className="w-10 h-10" />
+            <h1 className="text-4xl font-bold text-slate-cool-900 mb-2">
               Join Feedback Radar
             </h1>
           </div>
-          <p className="text-slate-600">
+          <p className="text-slate-cool-600">
             Start analyzing feedback in minutes!
           </p>
         </div>
 
         {/* Register Card */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 border border-white/20">
+        <div className="bg-white rounded-3xl shadow-clay p-12">
           <h2 className="text-2xl font-semibold text-slate-900 mb-6 text-center">
             Create your account
           </h2>
@@ -206,7 +206,7 @@ const Register: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white font-medium py-3 px-4 rounded-lg hover:from-primary-700 hover:to-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="w-full bg-primary-600 text-white font-medium py-4 px-6 rounded-3xl hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
               >
                 {isLoading ? (
                   <span className="flex items-center justify-center">
@@ -222,8 +222,8 @@ const Register: React.FC = () => {
               </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-slate-200">
-            <p className="text-center text-slate-600">
+          <div className="mt-12 pt-8 border-t border-slate-cool-200">
+            <p className="text-center text-slate-cool-600">
               Already have an account?{' '}
               <Link
               to="/login"
@@ -236,7 +236,7 @@ const Register: React.FC = () => {
         </div>
 
          {/* Security Notice */}
-         <p className="mt-6 text-center text-sm text-slate-500">
+         <p className="mt-8 text-center text-sm text-slate-cool-500">
             Your data is secured with enterprise-grade encryption and never stored in plain text.
           </p>
       </div>
