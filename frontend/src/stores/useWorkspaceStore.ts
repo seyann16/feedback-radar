@@ -8,6 +8,8 @@ export interface Workspace {
   name: string;
   role: 'owner' | 'admin' | 'member';
   ai_calls_today: number;
+  daily_limit?: number;
+  daily_remaining?: number;
   settings?: Record<string, any>;
 }
 
@@ -65,7 +67,17 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       fetchWorkspaces: async () => {
         try {
           const response = await axiosInstance.get('/workspaces');
-          set({ workspaces: response.data });
+          const workspaces = response.data as Workspace[];
+          set((state) => {
+            const currentId = state.currentWorkspace?.id;
+            const refreshedCurrent =
+              currentId ? workspaces.find((ws) => ws.id === currentId) ?? null : state.currentWorkspace;
+
+            return {
+              workspaces,
+              currentWorkspace: refreshedCurrent,
+            };
+          });
         } catch (error) {
           console.error('Failed to fetch workspaces:', error);
           throw error;

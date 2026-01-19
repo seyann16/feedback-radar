@@ -30,7 +30,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const { addToast } = useUIStore();
-  const { currentWorkspace } = useWorkspaceStore();
+  const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
 
   const validateCSV = (file: File): string | null => {
     // Validate file type
@@ -138,12 +138,30 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         duration: 5000,
       });
 
+      // Refresh workspace quota numbers (ai_calls_today / daily_limit)
+      fetchWorkspaces().catch(() => {
+        // non-blocking
+      });
+
       onUploadSuccess?.(jobId);
 
       // Reset preview
       setPreview(null);
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || "Upload failed";
+      let errorMessage = "Upload failed";
+      
+      // Handle validation errors from Laravel
+      if (error.response?.data?.errors) {
+        const errors = error.response.data.errors;
+        const errorMessages = Object.values(errors).flat();
+        errorMessage = errorMessages.join(", ");
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setError(errorMessage);
       addToast({
         type: "error",
         title: "Upload Failed",
@@ -173,7 +191,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     return (
       <button
         onClick={() => document.getElementById("csv-upload-input")?.click()}
-        className="fixed bottom-8 right-8 p-6 bg-primary-600 text-white rounded-full shadow-clay-positive hover:bg-primary-700 active:scale-95 active:shadow-clay-pressed transition-all z-50"
+        className="fixed bottom-8 right-8 p-6 bg-primary text-white rounded-full hover:bg-primary-hover transition-colors z-50 shadow-md"
         aria-label="Upload CSV"
         disabled={isUploading}
       >
@@ -202,10 +220,10 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
       {/* Drop Zone */}
       <div
         {...getRootProps()}
-        className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-300 ${
+        className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all ${
           isDragActive || isDragging
-            ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20 border-4 scale-[1.02]"
-            : "border-slate-300 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-500"
+            ? "border-primary bg-primary-light scale-[1.01]"
+            : "border-border hover:border-primary"
         } ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
          data-testid="csv-upload-zone" 
       >
@@ -215,33 +233,33 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
           <div
             className={`p-4 rounded-full ${
               isDragActive
-                ? "bg-primary-100 dark:bg-primary-900"
-                : "bg-slate-100 dark:bg-slate-800"
+                ? "bg-primary-light"
+                : "bg-bg-secondary"
             }`}
           >
             <Upload
               className={`h-8 w-8 ${
                 isDragActive
-                  ? "text-primary-600 dark:text-primary-400"
-                  : "text-slate-600 dark:text-slate-400"
+                  ? "text-primary"
+                  : "text-text-secondary"
               }`}
             />
           </div>
 
           <div>
-            <p className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+            <p className="text-lg font-medium text-text-primary mb-2">
               {isDragActive ? "Drop your CSV file here" : "Upload CSV file"}
             </p>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-2">
+            <p className="text-xs text-text-secondary mt-2">
               Drag & drop or click to browse
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-500 mt-2">
+            <p className="text-xs text-text-tertiary mt-2">
               Supports .csv files up to 5MB
             </p>
           </div>
 
           {isDragging && (
-            <div className="animate-pulse text-primary-600 dark:text-primary-400">
+            <div className="animate-pulse text-primary">
               Release to upload
             </div>
           )}
@@ -250,35 +268,35 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
       {/* Error Display */}
       {error && (
-        <div className="mt-8 p-6 bg-coral-50 rounded-3xl shadow-clay-negative flex items-start gap-4">
-          <AlertCircle className="h-5 w-5 text-coral-600 shrink-0 mt-0.5" />
+        <div className="mt-6 p-6 bg-error-light border border-border rounded-lg flex items-start gap-4">
+          <AlertCircle className="h-5 w-5 text-error shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-coral-800">
+            <p className="text-sm font-medium text-error">
               {error}
             </p>
           </div>
           <button
             onClick={() => setError(null)}
-            className="p-2 hover:bg-coral-100 rounded-3xl transition-all active:scale-95"
+            className="p-2 hover:bg-bg-secondary rounded-md transition-colors"
             aria-label="Dismiss error"
           >
-            <X className="h-4 w-4 text-coral-600" />
+            <X className="h-4 w-4 text-error" />
           </button>
         </div>
       )}
 
       {/* CSV Preview */}
       {preview && (
-        <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700">
+        <div className="mt-6 bg-surface border border-border rounded-lg">
           {/* Preview Header */}
-          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <FileText className="h-6 w-6 text-primary-600 dark:text-primary-400" />
+              <FileText className="h-6 w-6 text-primary" />
               <div>
-                <h3 className="font-medium text-slate-900 dark:text-white">
+                <h3 className="font-medium text-text-primary">
                   {preview.fileName}
                 </h3>
-                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mt-2">
+                <div className="flex items-center gap-2 text-sm text-text-secondary mt-2">
                   <span className="whitespace-nowrap">
                     {formatFileSize(preview.fileSize)}
                   </span>
@@ -291,10 +309,10 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             </div>
             <button
               onClick={clearPreview}
-              className="p-3 hover:bg-slate-cool-100 rounded-3xl shadow-clay active:scale-95 active:shadow-clay-pressed transition-all"
+              className="p-2 hover:bg-bg-secondary rounded-md transition-colors"
               aria-label="Remove file"
             >
-              <X className="h-5 w-5 text-slate-cool-500" />
+              <X className="h-5 w-5 text-text-secondary" />
             </button>
           </div>
 
@@ -302,11 +320,11 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/50">
+                <tr className="bg-bg-secondary">
                   {preview.headers.map((header, index) => (
                     <th
                       key={index}
-                      className="px-4 py-3 text-left font-medium text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"
+                      className="px-4 py-3 text-left font-medium text-text-primary border-b border-border"
                     >
                       {header || `Column ${index + 1}`}
                     </th>
@@ -315,10 +333,8 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
               </thead>
               <tbody>
                 {preview.rows.map((row, rowIndex) => {
-                  // FIX: Check if row is an array (from Papaparse) or a string
                   const rowData = Array.isArray(row) ? row : [];
             
-                  // Fix: Skip this iteration if row is invalid
                   if (rowData.length === 0) {
                     return null;
                   }
@@ -326,12 +342,12 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
                   return (
                     <tr
                       key={rowIndex}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-900/30 border-b border-slate-100 dark:border-slate-800 last:border-0"
+                      className="hover:bg-bg-secondary border-b border-border last:border-0 transition-colors"
                     >
                       {rowData.map((cell: string, cellIndex: number) => (
                         <td
                           key={cellIndex}
-                          className="px-4 py-3 text-slate-600 dark:text-slate-400 max-w-xs"
+                          className="px-4 py-3 text-text-secondary max-w-xs"
                           title={cell}
                         >
                           {cell || "-"}
@@ -345,15 +361,15 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
           </div>
 
           {/* Preview Footer */}
-          <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700">
+          <div className="px-6 py-4 bg-bg-secondary border-t border-border">
             <div className="flex items-center justify-between">
-              <div className="text-sm text-slate-600 dark:text-slate-400">
+              <div className="text-sm text-text-secondary">
                 Showing first 5 rows of {preview.rowCount}
               </div>
               <div className="flex gap-3">
                 <button
                   onClick={clearPreview}
-                  className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                  className="px-4 py-2 border border-border text-text-primary rounded-lg hover:bg-bg-secondary transition-colors"
                   disabled={isUploading}
                 >
                   Cancel
@@ -383,25 +399,25 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
       {/* Instructions */}
       {!preview && !error && (
-        <div className="mt-8 p-6 bg-slate-cool-50 rounded-3xl shadow-clay-neutral">
-          <h4 className="font-medium text-slate-cool-900 mb-4">
+        <div className="mt-6 p-6 bg-bg-secondary border border-border rounded-lg">
+          <h4 className="font-medium text-text-primary mb-4">
             CSV Requirements
           </h4>
-          <ul className="text-sm text-slate-cool-600 space-y-2">
+          <ul className="text-sm text-text-secondary space-y-2">
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-green-500" />
+              <Check className="h-4 w-4 text-success" />
               Maximum file size: 5MB
             </li>
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-green-500" />
+              <Check className="h-4 w-4 text-success" />
               Supported format: .csv (text/csv)
             </li>
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-green-500" />
+              <Check className="h-4 w-4 text-success" />
               First row should contain column headers
             </li>
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-green-500" />
+              <Check className="h-4 w-4 text-success" />
               Each row represents one feedback item
             </li>
           </ul>

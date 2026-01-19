@@ -26,26 +26,25 @@ interface FeedbackRowProps {
 
 const FeedbackRow = React.memo(
   ({ item, onClick, style, isSelected }: FeedbackRowProps) => {
-    // Compute expensive logic (styles/icons) only when data changes
     const config = useMemo(() => {
       switch (item.sentiment) {
         case "positive":
           return {
             icon: <ThumbsUp className="w-4 h-4" />,
-            bg: "bg-emerald-100",
-            text: "text-emerald-700",
+            bg: "bg-success-light",
+            text: "text-success-dark",
           };
         case "negative":
           return {
             icon: <ThumbsDown className="w-4 h-4" />,
-            bg: "bg-rose-100",
-            text: "text-rose-700",
+            bg: "bg-error-light",
+            text: "text-error-dark",
           };
         default:
           return {
             icon: <Minus className="w-4 h-4" />,
-            bg: "bg-amber-100",
-            text: "text-amber-700",
+            bg: "bg-warning-light",
+            text: "text-warning-dark",
           };
       }
     }, [item.sentiment]);
@@ -54,8 +53,8 @@ const FeedbackRow = React.memo(
       <div
         onClick={() => onClick?.(item)}
         style={style}
-        className={`absolute top-0 left-0 w-full p-4 border-b border-gray-100 cursor-pointer h-[100px] transition-colors ${
-          isSelected ? "bg-blue-50" : "hover:bg-gray-50"
+        className={`absolute top-0 left-0 w-full p-4 border-b border-border cursor-pointer h-[100px] transition-colors ${
+          isSelected ? "bg-primary-light" : "hover:bg-bg-secondary"
         }`}
       >
         <div className="flex items-start gap-3 h-full">
@@ -68,10 +67,10 @@ const FeedbackRow = React.memo(
 
           {/* Text Content */}
           <div className="flex-1 min-w-0">
-            <p className="text-gray-900 text-sm line-clamp-2 mb-2">
+            <p className="text-text-primary text-sm line-clamp-2 mb-2">
               {item.text}
             </p>
-            <div className="flex items-center gap-4 text-xs text-gray-500">
+            <div className="flex items-center gap-4 text-xs text-text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
                 {format(new Date(item.created_at), "MMM d")}
@@ -85,7 +84,7 @@ const FeedbackRow = React.memo(
             </div>
           </div>
 
-          <ChevronRight className="w-4 h-4 text-gray-300" />
+          <ChevronRight className="w-4 h-4 text-text-tertiary" />
         </div>
       </div>
     );
@@ -109,7 +108,6 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Data Fetching
   const {
     allFeedbackItems,
     totalItems,
@@ -120,7 +118,6 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
     error,
   } = useFeedbackInfiniteQuery({ workspaceId, pageSize: 50, filters });
 
-  // Virtualizer Setup
   const virtualizer = useVirtualizer({
     count: hasNextPage ? allFeedbackItems.length + 1 : allFeedbackItems.length,
     getScrollElement: () => containerRef.current,
@@ -130,7 +127,6 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
 
   const virtualItems = virtualizer.getVirtualItems();
 
-  // Infinite scroll trigger
   useEffect(() => {
     const lastItem = virtualItems[virtualItems.length - 1];
     if (!lastItem) return;
@@ -152,17 +148,17 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
 
   if (isLoading)
     return (
-      <div className="p-10 text-center text-gray-400">
+      <div className="p-10 text-center text-text-tertiary">
         Loading initial data...
       </div>
     );
-  if (error) return <div className="p-10 text-red-500">Error loading data</div>;
+  if (error) return <div className="p-10 text-error">Error loading data</div>;
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
-      <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-        <h3 className="font-semibold text-gray-800">Feedback ({totalItems})</h3>
-        <div className="flex items-center gap-2 text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded">
+    <div className="bg-surface border border-border rounded-lg">
+      <div className="p-4 border-b border-border flex justify-between items-center">
+        <h3 className="font-semibold text-text-primary">Feedback ({totalItems})</h3>
+        <div className="flex items-center gap-2 text-xs text-text-tertiary bg-bg-secondary px-2 py-1 rounded">
           <Filter className="w-3 h-3" />
           <span>Performance Mode</span>
         </div>
@@ -184,7 +180,6 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
             const isLoaderRow = virtualItem.index > allFeedbackItems.length - 1;
             const item = allFeedbackItems[virtualItem.index];
 
-            // Render Loader Row
             if (isLoaderRow) {
               return (
                 <div
@@ -197,7 +192,7 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
                     height: `${virtualItem.size}px`,
                     transform: `translateY(${virtualItem.start}px)`,
                   }}
-                  className="flex items-center justify-center text-gray-400 text-sm"
+                  className="flex items-center justify-center text-text-tertiary text-sm"
                 >
                   <Loader className="w-4 h-4 animate-spin mr-2" /> Loading
                   more...
@@ -205,10 +200,8 @@ const VirtualizedFeedbackList: React.FC<VirtualizedFeedbackListProps> = ({
               );
             }
 
-            // Guard clause if item is missing
             if (!item) return null;
 
-            // Render Real Row
             return (
               <FeedbackRow
                 key={virtualItem.key}

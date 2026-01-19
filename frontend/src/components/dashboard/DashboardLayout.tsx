@@ -6,7 +6,7 @@ import {
   Download,
   RefreshCw,
   Calendar,
-  MessageSquare, // Changed icon to represent feedback
+  MessageSquare,
   TrendingUp,
   AlertCircle,
 } from "lucide-react";
@@ -52,27 +52,27 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 p-8 md:p-12">
+    <div className="min-h-screen bg-bg-primary p-1">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
+        className="mb-6"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-            <p className="text-gray-600 mt-1">
+            <h1 className="text-2xl md:text-3xl font-bold text-text-primary">Dashboard</h1>
+            <p className="text-text-secondary mt-1">
               Analyzing feedback for{" "}
-              <span className="font-medium text-blue-600">{workspaceName}</span>
+              <span className="font-medium text-primary">{workspaceName}</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="flex items-center gap-2 px-6 py-3 bg-white rounded-3xl text-slate-cool-700 hover:bg-slate-cool-50 disabled:opacity-50 transition-all shadow-clay active:scale-95 active:shadow-clay-pressed"
+              className="flex items-center gap-2 px-4 py-2 bg-surface border border-border text-text-primary rounded-lg hover:bg-bg-secondary disabled:opacity-50 transition-colors"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -81,7 +81,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </button>
             <button
               onClick={onExport}
-              className="flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-3xl hover:bg-primary-700 transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
             >
               <Download className="w-4 h-4" />
               Export
@@ -97,10 +97,10 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveView(tab.id as any)}
-                className={`flex items-center gap-2 px-6 py-3 rounded-3xl font-medium transition-all active:scale-95 active:shadow-clay-pressed ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                   activeView === tab.id
-                    ? "bg-primary-600 text-white shadow-clay-positive"
-                    : "bg-white text-slate-cool-600 hover:text-slate-cool-900 shadow-clay"
+                    ? "bg-primary text-white"
+                    : "bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -117,7 +117,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         animate={{ opacity: 1 }}
         className="mb-6 flex items-center justify-between"
       >
-        <div className="flex items-center gap-2 text-sm text-gray-500">
+        <div className="flex items-center gap-2 text-sm text-text-secondary">
           <Calendar className="w-4 h-4" />
           Last updated: {new Date(lastUpdated).toLocaleString()}
         </div>
@@ -144,68 +144,68 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 showControls={true}
               />
 
-              {/* 2. KPI Cards - Bento Grid Style */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* 2. KPI Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                 {/* Positive Sentiment Card */}
                 <motion.div
-                  whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-mint-50 to-mint-100 rounded-3xl p-8 shadow-clay-positive"
+                  whileHover={{ y: -2 }}
+                  className="bg-surface border border-border rounded-lg p-6"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-mint-700 font-medium">
+                      <p className="text-success-dark font-medium text-sm">
                         Positive Feedback
                       </p>
-                      <p className="text-3xl font-bold text-mint-800 mt-2">
+                      <p className="text-3xl font-bold text-text-primary mt-2">
                         {stats.positive_pct}%
                       </p>
                     </div>
-                    <TrendingUp className="w-12 h-12 text-mint-400" />
+                    <TrendingUp className="w-12 h-12 text-success opacity-50" />
                   </div>
                 </motion.div>
 
                 {/* Total Themes Card */}
                 <motion.div
-                  whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 rounded-3xl p-8 shadow-clay-neutral"
+                  whileHover={{ y: -2 }}
+                  className="bg-surface border border-border rounded-lg p-6"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-slate-cool-700 font-medium">Total Themes</p>
-                      <p className="text-3xl font-bold text-slate-cool-800 mt-2">
+                      <p className="text-text-secondary font-medium text-sm">Total Themes</p>
+                      <p className="text-3xl font-bold text-text-primary mt-2">
                         {stats.total_themes}
                       </p>
                     </div>
-                    <Filter className="w-12 h-12 text-slate-cool-400" />
+                    <Filter className="w-12 h-12 text-text-tertiary opacity-50" />
                   </div>
                 </motion.div>
 
-                {/* Feedback Today Card (Replaced Active Users) */}
+                {/* Feedback Today Card */}
                 <motion.div
-                  whileHover={{ y: -4 }}
-                  className="bg-gradient-to-br from-mint-50 to-mint-100 rounded-3xl p-8 shadow-clay-positive"
+                  whileHover={{ y: -2 }}
+                  className="bg-surface border border-border rounded-lg p-6"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-mint-700 font-medium">
+                      <p className="text-primary-dark font-medium text-sm">
                         Feedback Today
                       </p>
-                      <p className="text-3xl font-bold text-mint-800 mt-2">
+                      <p className="text-3xl font-bold text-text-primary mt-2">
                         {stats.feedback_today}
                       </p>
                     </div>
-                    <MessageSquare className="w-12 h-12 text-mint-400" />
+                    <MessageSquare className="w-12 h-12 text-primary opacity-50" />
                   </div>
                 </motion.div>
               </div>
 
               {/* 3. Top Themes Preview */}
-              <div className="bg-white rounded-3xl shadow-clay p-8">
+              <div className="bg-surface border border-border rounded-lg p-6">
                 <div className="mb-6">
-                  <h3 className="text-lg font-bold text-gray-900">
+                  <h3 className="text-lg font-bold text-text-primary">
                     Top Themes
                   </h3>
-                  <p className="text-gray-500 text-sm">
+                  <p className="text-text-secondary text-sm">
                     Key topics driving feedback
                   </p>
                 </div>
@@ -219,13 +219,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           )}
 
           {activeView === "themes" && (
-            <div className="space-y-8">
-              <div className="bg-white rounded-3xl shadow-clay p-8">
+            <div className="space-y-6">
+              <div className="bg-surface border border-border rounded-lg p-6">
                 <div className="mb-6">
-                  <h2 className="text-xl font-bold text-gray-900">
+                  <h2 className="text-xl font-bold text-text-primary">
                     All Themes
                   </h2>
-                  <p className="text-gray-600 mt-1">
+                  <p className="text-text-secondary mt-1">
                     Discover patterns across all feedback
                   </p>
                 </div>
@@ -266,12 +266,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
-        className="mt-8 p-6 bg-slate-cool-50 rounded-3xl shadow-clay-neutral flex items-start gap-4"
+        className="mt-8 p-6 bg-surface border border-border rounded-lg flex items-start gap-4"
       >
-        <AlertCircle className="w-5 h-5 text-slate-cool-600 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-text-secondary mt-0.5 flex-shrink-0" />
         <div className="flex-1">
-          <p className="font-medium text-slate-cool-800">Data Processing</p>
-          <p className="text-slate-cool-700 text-sm mt-1">
+          <p className="font-medium text-text-primary">Data Processing</p>
+          <p className="text-text-secondary text-sm mt-1">
             Metrics are updated every 5 minutes. Recent uploads may still be
             processing.
           </p>

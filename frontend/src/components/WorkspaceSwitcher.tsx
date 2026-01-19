@@ -65,15 +65,15 @@ const WorkspaceSwitcher: React.FC = () => {
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-secondary hover:bg-bg-tertiary transition-colors"
         aria-label="Switch workspace"
         aria-expanded={isOpen}
       >
-        <Building className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-        <span className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate max-w-[120px]">
+        <Building className="h-4 w-4 text-text-secondary" />
+        <span className="text-sm font-medium text-text-primary truncate max-w-[120px]">
           {currentWorkspace?.name || 'Select workspace'}
         </span>
-        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${
+        <ChevronDown className={`h-4 w-4 text-text-tertiary transition-transform ${
           isOpen ? 'rotate-180' : ''
         }`} />
       </button>
@@ -88,14 +88,14 @@ const WorkspaceSwitcher: React.FC = () => {
           />
 
           {/* Menu */}
-          <div className="absolute right-0 mt-2 w-64 rounded-lg shadow-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 z-50">
+          <div className="absolute right-0 mt-2 w-128 rounded-lg shadow-md bg-surface border border-border z-50">
             <div className="p-2">
               {/* Header */}
-              <div className="px-3 py-3 border-b border-slate-200 dark:border-slate-700">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <div className="px-3 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-text-primary">
                   Your Workspaces
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-text-secondary mt-1">
                   Switch between workspaces
                 </p>
               </div>
@@ -104,7 +104,7 @@ const WorkspaceSwitcher: React.FC = () => {
               <div className="max-h-60 overflow-y-auto py-1">
                 {workspaces.length === 0 ? (
                   <div className="px-3 py-4 text-center">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                    <p className="text-sm text-text-secondary">
                       No workspaces found
                     </p>
                   </div>
@@ -113,25 +113,25 @@ const WorkspaceSwitcher: React.FC = () => {
                     <button
                       key={workspace.id}
                       onClick={() => handleSwitch(workspace.id)} 
-                      className={`flex items-center justify-between w-full px-3 py-2 rounded text-left hover:bg-slate-100 dark:hover:bg-slate-700 ${
-                        workspace.id === currentWorkspace?.id ? 'bg-primary-50 dark:bg-primary-900/20' : ''
+                      className={`flex items-center justify-between w-full px-3 py-2 rounded text-left hover:bg-bg-secondary transition-colors ${
+                        workspace.id === currentWorkspace?.id ? 'bg-primary-light' : ''
                       }`}
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                        <p className="text-sm font-medium text-text-primary truncate">
                           {workspace.name}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-bg-secondary text-text-secondary">
                             {workspace.role}
                           </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-text-tertiary">
                             {workspace.ai_calls_today} AI calls today
                           </span>
                         </div>
                       </div>
                       {workspace.id === currentWorkspace?.id && (
-                        <Check className="h-4 w-4 text-primary-600 dark:text-primary-400 ml-2 shrink-0" />
+                        <Check className="h-4 w-4 text-primary ml-2 shrink-0" />
                       )}
                     </button>
                   ))
@@ -139,10 +139,10 @@ const WorkspaceSwitcher: React.FC = () => {
               </div>
 
               {/* Create new Workspace */}
-              <div className="border-t border-slate-200 dark:border-slate-700 pt-2 mt-2">
+              <div className="border-t border-border pt-2 mt-2">
                 <form onSubmit={handleCreateWorkspace}>
                   <div className="px-3 py-2">
-                    <label htmlFor="new-workspace" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label htmlFor="new-workspace" className="block text-xs font-medium text-text-secondary mb-1">
                       Create New Workspace
                     </label>
                     <div className="flex gap-2">
@@ -152,13 +152,13 @@ const WorkspaceSwitcher: React.FC = () => {
                         value={newWorkspaceName}
                         onChange={(e) => setNewWorkspaceName(e.target.value)}
                         placeholder="Workspace name"
-                        className="flex-1 px-3 py-1.5 text-sm rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                        className="flex-1 px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-primary"
                         disabled={isCreating} 
                       />
                       <button
                         type="submit"
                         disabled={isCreating || !newWorkspaceName.trim()}
-                        className="px-3 py-1.5 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 bg-primary text-white rounded hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
                         {isCreating ? '...' : <Plus className="h-4 w-4" />}
                       </button>

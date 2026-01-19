@@ -26,6 +26,15 @@ axiosInstance.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // Remove Content-Type header for FormData so axios can set it automatically with boundary
+    if (config.data instanceof FormData) {
+      // Delete Content-Type header to let axios set multipart/form-data with boundary
+      if (config.headers) {
+        delete config.headers['Content-Type'];
+        delete config.headers['content-type'];
+      }
+    }
+
     return config;
   },
   (error) => {

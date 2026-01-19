@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
-// DELETED: framer-motion (Too heavy for AMD E2)
 import {
   Search,
   Filter,
@@ -50,10 +49,8 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
   onExport,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isSaving, setIsSaving] = useState(false); // UI state for save input
+  const [isSaving, setIsSaving] = useState(false);
   const [saveName, setSaveName] = useState("");
-
-  // Local state for immediate typing response
   const [localQuery, setLocalQuery] = useState("");
 
   const [filters, setFilters] = useState<SearchFilters>({
@@ -79,8 +76,6 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     { keys: ["text", "themes.name"], threshold: 0.3 },
   );
 
-  // 1. OPTIMIZATION: Debounce the search
-  // Only trigger the heavy search 300ms after the user STOPS typing
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localQuery !== filters.query) {
@@ -93,14 +88,12 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     return () => clearTimeout(timer);
   }, [localQuery, search, onSearch, filters.query]);
 
-  // 2. OPTIMIZATION: Memoize Theme counting
   const availableThemes = useMemo(() => {
     const themeMap = new Map<
       number,
       { id: number; name: string; count: number }
     >();
 
-    // Single pass loop (O(N))
     feedbackItems.forEach((item) => {
       item.themes?.forEach((theme) => {
         if (themeMap.has(theme.id)) {
@@ -114,7 +107,6 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     return Array.from(themeMap.values()).sort((a, b) => b.count - a.count);
   }, [feedbackItems]);
 
-  // Apply filters helper
   const applyFilters = useCallback(
     (newFilter: Partial<SearchFilters>) => {
       const updatedFilters = { ...filters, ...newFilter };
@@ -134,7 +126,6 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     [filters.sentiment, applyFilters],
   );
 
-  // 3. BUG FIX: Correctly check 'filters.themes' (not sentiment)
   const handleThemeToggle = useCallback(
     (themeId: number) => {
       const newThemes = filters.themes.includes(themeId)
@@ -153,7 +144,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
   );
 
   const clearAllFilters = useCallback(() => {
-    setLocalQuery(""); // Clear the input
+    setLocalQuery("");
     const clearedFilters: SearchFilters = {
       query: "",
       sentiment: [],
@@ -167,7 +158,6 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     onFilterChange?.(clearedFilters);
   }, [clearSearch, onFilterChange]);
 
-  // 4. UX IMPROVEMENT: No more 'prompt()'
   const handleSaveSearch = () => {
     if (!saveName.trim()) return;
 
@@ -194,7 +184,6 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     return count;
   }, [filters]);
 
-  // Helper for date ranges
   const dateRanges = [
     {
       label: "Today",
@@ -220,17 +209,16 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
   ];
 
   return (
-    <div className="bg-white rounded-3xl shadow-clay mb-8">
+    <div className="bg-surface border border-border rounded-lg mb-6">
       {/* Main Search Bar */}
-      <div className="p-6 border-b border-slate-cool-100">
+      <div className="p-6">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
             type="text"
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
             placeholder="Search feedback..."
-            className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            className="w-full pl-10 pr-10 py-3 bg-bg-secondary border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"
           />
 
           {localQuery && (
@@ -239,7 +227,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                 setLocalQuery("");
                 clearSearch();
               }}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-cool-400 hover:text-slate-cool-600"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-text-tertiary hover:text-text-secondary"
             >
               <X className="w-5 h-5" />
             </button>
@@ -247,7 +235,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
 
           {isSearching && (
             <div className="absolute right-10 top-1/2 transform -translate-y-1/2">
-              <Loader className="w-4 h-4 animate-spin text-blue-600" />
+              <Loader className="w-4 h-4 animate-spin text-primary" />
             </div>
           )}
         </div>
@@ -257,16 +245,16 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
                 isExpanded
-                  ? "bg-slate-cool-100 text-slate-cool-900 shadow-clay"
-                  : "text-slate-cool-700 hover:bg-slate-cool-50 shadow-clay"
+                  ? "bg-bg-secondary text-text-primary"
+                  : "text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
               }`}
             >
               <Filter className="w-4 h-4" />
               <span className="text-sm font-medium">Filters</span>
               {activeFilterCount > 0 && (
-                <span className="bg-mint-100 text-mint-700 text-xs px-3 py-1 rounded-full shadow-clay-positive">
+                <span className="bg-success-light text-success-dark text-xs px-2 py-1 rounded-full">
                   {activeFilterCount}
                 </span>
               )}
@@ -278,7 +266,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
             {activeFilterCount > 0 && (
               <button
                 onClick={clearAllFilters}
-                className="px-3 py-2 text-gray-500 hover:text-red-600 text-sm"
+                className="px-3 py-2 text-text-secondary hover:text-error text-sm transition-colors"
               >
                 Clear all
               </button>
@@ -289,31 +277,31 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
             {!isSaving ? (
               <button
                 onClick={() => setIsSaving(true)}
-                className="flex items-center gap-2 px-6 py-3 text-slate-cool-600 hover:bg-slate-cool-50 rounded-3xl shadow-clay active:scale-95 active:shadow-clay-pressed transition-all"
+                className="flex items-center gap-2 px-4 py-2 text-text-secondary hover:bg-bg-secondary rounded-lg transition-colors"
               >
                 <Save className="w-4 h-4" />
                 <span className="text-sm">Save Search</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2 animate-in fade-in slide-in-from-right-5 duration-200">
+              <div className="flex items-center gap-2">
                 <input
                   autoFocus
                   type="text"
                   placeholder="Name..."
                   value={saveName}
                   onChange={(e) => setSaveName(e.target.value)}
-                  className="w-32 px-4 py-2 text-sm rounded-3xl shadow-clay-inset focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-32 px-3 py-2 text-sm rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary"
                   onKeyDown={(e) => e.key === "Enter" && handleSaveSearch()}
                 />
                 <button
                   onClick={handleSaveSearch}
-                  className="p-2 bg-mint-50 text-mint-600 rounded-3xl hover:bg-mint-100 shadow-clay-positive active:scale-95 active:shadow-clay-pressed transition-all"
+                  className="p-2 bg-success-light text-success rounded-lg hover:bg-success-light/80 transition-colors"
                 >
                   <Check className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setIsSaving(false)}
-                  className="p-2 text-slate-cool-400 hover:text-slate-cool-600 rounded-3xl hover:bg-slate-cool-50 transition-all active:scale-95"
+                  className="p-2 text-text-tertiary hover:text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -322,7 +310,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
 
             <button
               onClick={() => onExport?.("csv")}
-              className="p-3 text-slate-cool-600 hover:bg-slate-cool-50 rounded-3xl shadow-clay active:scale-95 active:shadow-clay-pressed transition-all"
+              className="p-2 text-text-secondary hover:bg-bg-secondary rounded-lg transition-colors"
               title="Export CSV"
             >
               <Download className="w-4 h-4" />
@@ -331,13 +319,13 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
         </div>
       </div>
 
-      {/* Expanded Filters Panel (No Animation Library = Instant) */}
+      {/* Expanded Filters Panel */}
       {isExpanded && (
-        <div className="border-b border-slate-cool-100 bg-slate-cool-50/50">
-          <div className="p-8 space-y-8">
+        <div className="border-b border-border bg-bg-secondary">
+          <div className="p-6 md:p-8 space-y-6 md:space-y-8">
             {/* 1. Sentiment */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-3">
                 Sentiment
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -346,19 +334,16 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                     value: "positive",
                     label: "Positive",
                     icon: ThumbsUp,
-                    color: "mint",
                   },
                   {
                     value: "negative",
                     label: "Negative",
                     icon: ThumbsDown,
-                    color: "coral",
                   },
                   {
                     value: "neutral",
                     label: "Neutral",
                     icon: Minus,
-                    color: "slate-cool",
                   },
                 ].map((s) => {
                   const Icon = s.icon;
@@ -367,14 +352,14 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                     <button
                       key={s.value}
                       onClick={() => handleSentimentToggle(s.value as any)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-3xl text-sm transition-all active:scale-95 active:shadow-clay-pressed ${
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors ${
                         isActive
                           ? s.value === "positive"
-                            ? "bg-mint-50 text-mint-700 shadow-clay-positive"
+                            ? "bg-success-light text-success-dark"
                             : s.value === "negative"
-                            ? "bg-coral-50 text-coral-700 shadow-clay-negative"
-                            : "bg-slate-cool-50 text-slate-cool-700 shadow-clay-neutral"
-                          : "bg-white text-slate-cool-600 hover:text-slate-cool-900 shadow-clay"
+                            ? "bg-error-light text-error-dark"
+                            : "bg-bg-secondary text-text-primary"
+                          : "bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -387,21 +372,20 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
 
             {/* 2. Themes */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-3">
                 Top Themes
               </h4>
               <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
                 {availableThemes.slice(0, 15).map((theme) => {
-                  // Only show top 15 to save render time
                   const isActive = filters.themes.includes(theme.id);
                   return (
                     <button
                       key={theme.id}
                       onClick={() => handleThemeToggle(theme.id)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm transition-all ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm transition-colors ${
                         isActive
-                          ? "bg-blue-50 border-blue-200 text-blue-700 shadow-sm"
-                          : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                          ? "bg-primary-light border-primary text-primary-dark"
+                          : "border-border bg-surface text-text-secondary hover:border-border-strong"
                       }`}
                     >
                       <Tag className="w-3 h-3" />
@@ -418,7 +402,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
             {/* 3. Date & Advanced */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-3">
                   Date Range
                 </h4>
                 <div className="flex flex-wrap gap-2 mb-3">
@@ -426,7 +410,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                     <button
                       key={range.label}
                       onClick={() => handleDateRangeSelect(range.getRange())}
-                      className="px-4 py-2 bg-white hover:bg-slate-cool-50 text-slate-cool-600 rounded-3xl text-xs font-medium shadow-clay active:scale-95 active:shadow-clay-pressed transition-all"
+                      className="px-4 py-2 bg-surface border border-border text-text-secondary rounded-lg text-xs font-medium hover:bg-bg-secondary transition-colors"
                     >
                       {range.label}
                     </button>
@@ -435,7 +419,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                 <div className="flex gap-2">
                   <input
                     type="date"
-                    className="w-full px-4 py-3 bg-white rounded-3xl shadow-clay-inset text-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all"
+                    className="w-full px-4 py-3 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     onChange={(e) =>
                       handleDateRangeSelect({
                         start: e.target.value ? new Date(e.target.value) : null,
@@ -450,7 +434,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                   />
                   <input
                     type="date"
-                    className="w-full px-4 py-3 bg-white rounded-3xl shadow-clay-inset text-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all"
+                    className="w-full px-4 py-3 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     onChange={(e) =>
                       handleDateRangeSelect({
                         start: filters.dateRange.start,
@@ -467,10 +451,10 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-3">
                   Filters
                 </h4>
-                <div className="space-y-4 bg-white p-6 rounded-3xl shadow-clay">
+                <div className="space-y-4 bg-surface border border-border p-6 rounded-lg">
                   <label className="flex items-center gap-4 cursor-pointer">
                     <input
                       type="checkbox"
@@ -478,15 +462,15 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                       onChange={(e) =>
                         applyFilters({ hasThemes: e.target.checked })
                       }
-                      className="w-5 h-5 text-primary-600 rounded focus:ring-primary-500"
+                      className="w-5 h-5 text-primary rounded focus:ring-primary"
                     />
-                    <span className="text-sm text-slate-cool-700">
+                    <span className="text-sm text-text-secondary">
                       Only items with themes
                     </span>
                   </label>
 
                   <div>
-                    <div className="flex justify-between text-xs text-slate-cool-500 mb-2">
+                    <div className="flex justify-between text-xs text-text-tertiary mb-2">
                       <span>Min Text Length</span>
                       <span>{filters.minLength} chars</span>
                     </div>
@@ -494,12 +478,12 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                       type="range"
                       min="0"
                       max="500"
-                      step="50" // Stepped to reduce render triggers
+                      step="50"
                       value={filters.minLength}
                       onChange={(e) =>
                         applyFilters({ minLength: parseInt(e.target.value) })
                       }
-                      className="w-full h-2 bg-slate-cool-100 rounded-full appearance-none cursor-pointer"
+                      className="w-full h-2 bg-bg-secondary rounded-full appearance-none cursor-pointer"
                     />
                   </div>
                 </div>
@@ -508,7 +492,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
 
             {/* Saved Searches Chips */}
             {savedSearches.length > 0 && (
-              <div className="pt-2 border-t border-gray-100">
+              <div className="pt-2 border-t border-border">
                 <div className="flex flex-wrap gap-2">
                   {savedSearches.map((saved) => (
                     <button
@@ -517,7 +501,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
                         setFilters(saved.filters);
                         onFilterChange?.(saved.filters);
                       }}
-                      className="flex items-center gap-1.5 px-4 py-2 bg-slate-cool-100 hover:bg-slate-cool-200 text-slate-cool-600 rounded-full text-xs shadow-clay active:scale-95 transition-all"
+                      className="flex items-center gap-1.5 px-4 py-2 bg-bg-secondary hover:bg-bg-tertiary text-text-secondary rounded-full text-xs transition-colors"
                     >
                       <RefreshCw className="w-3 h-3" />
                       {saved.name}

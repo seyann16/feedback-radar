@@ -10,12 +10,6 @@ import {
   Check,
 } from "lucide-react";
 
-/**
- * 1. STANDALONE ACCESSIBILITY TOOLBAR
- * - No Framer Motion (Uses CSS Transitions)
- * - No 'cn' utility dependency
- * - No Radix UI
- */
 export const AccessibilityToolbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [settings, setSettings] = useState({

@@ -64,7 +64,6 @@ const Settings: React.FC = () => {
   const [autoUpdates, setAutoUpdates] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Check for checkout success
   useEffect(() => {
     if (searchParams.get('checkout') === 'success') {
       addToast({
@@ -77,7 +76,6 @@ const Settings: React.FC = () => {
     }
   }, [searchParams, addToast, setSearchParams]);
 
-  // Fetch billing information
   const { data: billingInfo, isLoading: billingLoading, refetch: refetchBilling } = useQuery<BillingInfo>({
     queryKey: ['billing', currentWorkspace?.id],
     queryFn: async () => {
@@ -88,7 +86,6 @@ const Settings: React.FC = () => {
     enabled: !!currentWorkspace,
   });
 
-  // Checkout mutation
   const checkoutMutation = useMutation({
     mutationFn: async (plan: 'pro' | 'demo') => {
       if (!currentWorkspace) throw new Error('No workspace selected');
@@ -96,7 +93,6 @@ const Settings: React.FC = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Redirect to Paddle checkout
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
       }
@@ -111,7 +107,6 @@ const Settings: React.FC = () => {
     },
   });
 
-  // Cancel subscription mutation
   const cancelSubscriptionMutation = useMutation({
     mutationFn: async () => {
       if (!currentWorkspace) throw new Error('No workspace selected');
@@ -179,27 +174,27 @@ const Settings: React.FC = () => {
   const subscription = billingInfo?.subscription;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20 md:pb-0">
-      <div className="max-w-4xl mx-auto p-4 md:p-8">
+    <div className="min-h-screen bg-bg-primary pb-20 md:pb-0">
+      <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8">
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-6 md:mb-8">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-4"
+            className="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary mb-4 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard
           </Link>
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl md:text-3xl font-bold text-text-primary">
                 Settings
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 mt-2">
+              <p className="text-text-secondary mt-2">
                 Manage your account preferences and workspace settings
               </p>
             </div>
-            <SettingsIcon className="h-8 w-8 text-slate-400" />
+            <SettingsIcon className="h-8 w-8 text-text-tertiary" />
           </div>
         </div>
 
@@ -207,70 +202,70 @@ const Settings: React.FC = () => {
           {/* Main Settings */}
           <div className="lg:col-span-2 space-y-6">
             {/* Profile Section */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+            <div className="bg-surface border border-border rounded-lg p-6">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-primary-100 dark:bg-primary-900/30">
-                  <User className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+                <div className="p-2 rounded-lg bg-primary-light">
+                  <User className="h-5 w-5 text-primary" />
                 </div>
-                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-semibold text-text-primary">
                   Profile Settings
                 </h2>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-text-secondary mb-2">
                     Display Name
                   </label>
                   <input
                     type="text"
                     defaultValue={user?.name}
-                    className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-text-secondary mb-2">
                     Email Address
                   </label>
                   <input
                     type="email"
                     defaultValue={user?.email}
-                    className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               </div>
             </div>
 
             {/* Billing & Subscription Section */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+            <div className="bg-surface border border-border rounded-lg p-6">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                  <CreditCard className="h-5 w-5 text-green-600 dark:text-green-400" />
+                <div className="p-2 rounded-lg bg-success-light">
+                  <CreditCard className="h-5 w-5 text-success" />
                 </div>
-                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-semibold text-text-primary">
                   Billing & Subscription
                 </h2>
               </div>
 
               {billingLoading ? (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary-600" />
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : (
                 <div className="space-y-6">
                   {/* Current Plan */}
                   <div>
-                    <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    <h3 className="text-sm font-medium text-text-secondary mb-2">
                       Current Plan
                     </h3>
-                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-lg">
+                    <div className="flex items-center justify-between p-4 bg-bg-secondary rounded-lg">
                       <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">
+                        <p className="font-semibold text-text-primary">
                           {quotaSummary?.plan_name || 'Free'}
                         </p>
                         {subscription?.has_subscription && (
-                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                          <p className="text-sm text-text-secondary">
                             {subscription.status === 'active' ? 'Active' : subscription.status}
                             {subscription.ends_at && ` • Renews ${new Date(subscription.ends_at).toLocaleDateString()}`}
                           </p>
@@ -280,7 +275,7 @@ const Settings: React.FC = () => {
                         <button
                           onClick={handleCancelSubscription}
                           disabled={cancelSubscriptionMutation.isPending}
-                          className="px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          className="px-4 py-2 text-sm text-error hover:bg-error-light rounded-lg transition-colors"
                         >
                           {cancelSubscriptionMutation.isPending ? 'Cancelling...' : 'Cancel Subscription'}
                         </button>
@@ -291,34 +286,34 @@ const Settings: React.FC = () => {
                   {/* Quota Usage */}
                   {quotaSummary && (
                     <div>
-                      <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <h3 className="text-sm font-medium text-text-secondary mb-2">
                         Usage This Month
                       </h3>
                       <div className="space-y-3">
                         <div>
                           <div className="flex justify-between text-sm mb-1">
-                            <span className="text-slate-600 dark:text-slate-400">AI Calls</span>
-                            <span className="font-medium text-slate-900 dark:text-white">
+                            <span className="text-text-secondary">AI Calls</span>
+                            <span className="font-medium text-text-primary">
                               {quotaSummary.monthly.used} / {quotaSummary.monthly.limit}
                             </span>
                           </div>
-                          <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-primary-600 rounded-full transition-all"
+                              className="h-full bg-primary rounded-full transition-all"
                               style={{ width: `${quotaSummary.monthly.percentage}%` }}
                             />
                           </div>
                         </div>
                         <div>
                           <div className="flex justify-between text-sm mb-1">
-                            <span className="text-slate-600 dark:text-slate-400">Daily Calls</span>
-                            <span className="font-medium text-slate-900 dark:text-white">
+                            <span className="text-text-secondary">Daily Calls</span>
+                            <span className="font-medium text-text-primary">
                               {quotaSummary.daily.used} / {quotaSummary.daily.limit}
                             </span>
                           </div>
-                          <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-blue-600 rounded-full transition-all"
+                              className="h-full bg-primary rounded-full transition-all"
                               style={{ width: `${quotaSummary.daily.percentage}%` }}
                             />
                           </div>
@@ -330,7 +325,7 @@ const Settings: React.FC = () => {
                   {/* Available Plans */}
                   {billingInfo && Object.keys(billingInfo.available_plans).length > 0 && (
                     <div>
-                      <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
+                      <h3 className="text-sm font-medium text-text-secondary mb-3">
                         Upgrade Plan
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -341,18 +336,18 @@ const Settings: React.FC = () => {
                           return (
                             <div
                               key={planKey}
-                              className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-primary-500 transition-colors"
+                              className="p-4 border border-border rounded-lg hover:border-primary transition-colors"
                             >
-                              <h4 className="font-semibold text-slate-900 dark:text-white mb-1">
+                              <h4 className="font-semibold text-text-primary mb-1">
                                 {plan.name}
                               </h4>
-                              <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                              <p className="text-sm text-text-secondary mb-3">
                                 {plan.description}
                               </p>
                               <button
                                 onClick={() => handleUpgrade(planKey as 'pro' | 'demo')}
                                 disabled={checkoutMutation.isPending}
-                                className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                className="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                               >
                                 {checkoutMutation.isPending ? (
                                   <>
@@ -377,12 +372,12 @@ const Settings: React.FC = () => {
             </div>
 
             {/* Preferences Section */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+            <div className="bg-surface border border-border rounded-lg p-6">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                  <Bell className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <div className="p-2 rounded-lg bg-primary-light">
+                  <Bell className="h-5 w-5 text-primary" />
                 </div>
-                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-semibold text-text-primary">
                   Preferences
                 </h2>
               </div>
@@ -390,10 +385,10 @@ const Settings: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-medium text-slate-900 dark:text-white">
+                    <h3 className="font-medium text-text-primary">
                       Notifications
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-sm text-text-secondary">
                       Receive email notifications for updates
                     </p>
                   </div>
@@ -401,15 +396,15 @@ const Settings: React.FC = () => {
                     onClick={() => setNotifications(!notifications)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                       notifications
-                        ? "bg-primary-600"
-                        : "bg-slate-300 dark:bg-slate-700"
+                        ? "bg-primary"
+                        : "bg-bg-secondary"
                     }`}
                     role="switch"
                     aria-checked={notifications}
                   >
                     <span className="sr-only">Toggle notifications</span>
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
                         notifications ? "translate-x-6" : "translate-x-1"
                       }`}
                     ></span>
@@ -418,10 +413,10 @@ const Settings: React.FC = () => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-medium text-slate-900 dark:text-white">
+                    <h3 className="font-medium text-text-primary">
                       Auto Updates
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-sm text-text-secondary">
                       Automatically update the app
                     </p>
                   </div>
@@ -429,15 +424,15 @@ const Settings: React.FC = () => {
                     onClick={() => setAutoUpdates(!autoUpdates)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                       autoUpdates
-                        ? "bg-primary-600"
-                        : "bg-slate-300 dark:bg-slate-700"
+                        ? "bg-primary"
+                        : "bg-bg-secondary"
                     }`}
                     role="switch"
                     aria-checked={autoUpdates}
                   >
                     <span className="sr-only">Toggle auto updates</span>
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
                         autoUpdates ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
@@ -446,18 +441,18 @@ const Settings: React.FC = () => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-medium text-slate-900 dark:text-white">
+                    <h3 className="font-medium text-text-primary">
                       Dark Mode
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-sm text-text-secondary">
                       {darkMode ? "Currently dark" : "Currently light"}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     {darkMode ? (
-                      <Moon className="h-5 w-5 text-slate-400" />
+                      <Moon className="h-5 w-5 text-text-tertiary" />
                     ) : (
-                      <Sun className="h-5 w-5 text-yellow-500" />
+                      <Sun className="h-5 w-5 text-warning" />
                     )}
                     <ThemeToggle />
                   </div>
@@ -466,50 +461,48 @@ const Settings: React.FC = () => {
             </div>
 
             {/* Danger Zone */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-red-200 dark:border-red-800 p-6">
+            <div className="bg-surface border border-error-light rounded-lg p-6">
               <div className="flex items-center gap-3 mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30">
-                    <Shield className="h-5 w-5 text-red-600 dark:text-red-400" />
-                  </div>
-                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-                    Data Management
-                  </h2>
+                <div className="p-2 rounded-lg bg-error-light">
+                  <Shield className="h-5 w-5 text-error" />
                 </div>
+                <h2 className="text-xl font-semibold text-text-primary">
+                  Data Management
+                </h2>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-medium text-slate-900 dark:text-white">
+                    <h3 className="font-medium text-text-primary">
                       Export Data
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-sm text-text-secondary">
                       Download all your data as CSV
                     </p>
                   </div>
                   <button
                     onClick={handleExportData}
-                    className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-2"
+                    className="px-4 py-2 border border-border text-text-primary rounded-lg hover:bg-bg-secondary transition-colors flex items-center gap-2"
                   >
                     <Download className="h-4 w-4" />
                     Export
                   </button>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
+                <div className="pt-4 border-t border-border">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium text-red-700 dark:text-red-400">
+                      <h3 className="font-medium text-error">
                         Delete Account
                       </h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                      <p className="text-sm text-text-secondary">
                         Permanently delete your account and all data
                       </p>
                     </div>
                     <button
                       onClick={handleDeleteAccount}
-                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                      className="px-4 py-2 bg-error text-white rounded-lg hover:bg-error-dark transition-colors"
                     >
                       Delete
                     </button>
@@ -522,42 +515,42 @@ const Settings: React.FC = () => {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Account Summary */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-              <h3 className="font-semibold text-slate-900 dark:text-white mb-4">
+            <div className="bg-surface border border-border rounded-lg p-6">
+              <h3 className="font-semibold text-text-primary mb-4">
                 Account Summary
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Plan
                   </span>
-                  <span className="font-medium text-slate-900 dark:text-white">
+                  <span className="font-medium text-text-primary">
                     {quotaSummary?.plan_name || 'Free'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Workspaces
                   </span>
-                  <span className="font-medium text-slate-900 dark:text-white">
+                  <span className="font-medium text-text-primary">
                     1
                   </span>
                 </div>
                 {quotaSummary && (
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600 dark:text-slate-400">
+                    <span className="text-sm text-text-secondary">
                       AI Calls Today
                     </span>
-                    <span className="font-medium text-slate-900 dark:text-white">
+                    <span className="font-medium text-text-primary">
                       {quotaSummary.daily.used} / {quotaSummary.daily.limit}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Member Since
                   </span>
-                  <span className="font-medium text-slate-900 dark:text-white">
+                  <span className="font-medium text-text-primary">
                     {new Date().toLocaleDateString()}
                   </span>
                 </div>
@@ -565,34 +558,34 @@ const Settings: React.FC = () => {
             </div>
 
             {/* App Info */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-              <h3 className="font-semibold text-slate-900 dark:text-white mb-4">
+            <div className="bg-surface border border-border rounded-lg p-6">
+              <h3 className="font-semibold text-text-primary mb-4">
                 About Feedback Radar
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Version
                   </span>
-                  <span className="font-medium text-slate-900 dark:text-white">
+                  <span className="font-medium text-text-primary">
                     1.0.0
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Last Updated
                   </span>
-                  <span className="font-medium text-slate-900 dark:text-white">
+                  <span className="font-medium text-text-primary">
                     Today
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-text-secondary">
                     Language
                   </span>
                   <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-slate-400" />
-                    <span className="font-medium text-slate-900 dark:text-white">
+                    <Globe className="h-4 w-4 text-text-tertiary" />
+                    <span className="font-medium text-text-primary">
                       English
                     </span>
                   </div>
@@ -601,7 +594,7 @@ const Settings: React.FC = () => {
 
               <button
                 onClick={handleSave}
-                className="w-full mt-6 px-4 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                className="w-full mt-6 px-4 py-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
               >
                 Save Changes
               </button>

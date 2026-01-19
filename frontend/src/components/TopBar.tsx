@@ -22,49 +22,32 @@ const TopBar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/20 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <header className="sticky top-0 z-40 bg-surface border-b border-border">
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Left Section: Menu Button and Breadcrumb */}
-          <div className="flex items-center">
+          <div className="flex items-center gap-4">
             {/* Mobile Menu Button */}
             <button
               onClick={toggleSidebar}
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+              className="p-2 rounded-md text-text-secondary hover:bg-bg-secondary hover:text-text-primary lg:hidden transition-colors"
               aria-label="Toggle sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             {/* Breadcrumb */}
-            <div className="hidden md:flex items-center ml-4">
-              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            <div className="hidden md:flex items-center gap-2">
+              <span className="text-sm font-medium text-text-secondary">
                 {currentWorkspace?.name || 'No workspace selected'}
               </span>
-              {currentWorkspace && (
-                <span className="mx-2 text-slate-400 dark:text-slate-600"></span>
-              )}
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                Dashboard
-              </span>
+              
             </div>
           </div>
 
           {/* Right Section: Search, Notifications, User Menu */}
           <div className="flex items-center gap-2">
-            {/* Search for desktop only */}
-            <div className="hidden md:block relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-5 w-5 text-slate-400" />
-              </div>
-              <input 
-                type="search" 
-                placeholder="Search feedback..."
-                className="pl-10 pr-4 py-2 w-64 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                aria-label="Search feedback"
-              />
-            </div>
-
+            
             {/* Workspace switcher for desktop */}
             <div className="hidden md:block">
               <WorkspaceSwitcher />
@@ -75,28 +58,28 @@ const TopBar: React.FC = () => {
 
             {/* Notifications */}
             <button
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 relative"
+              className="flex items-center justify-center p-2 rounded-md text-text-secondary hover:bg-bg-secondary hover:text-text-primary relative transition-colors"
               aria-label="View notifications"
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-error rounded-full border border-surface"></span>
             </button>
 
             {/* User Menu */}
             <div className="relative">
               <button 
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex items-center gap-2 p-2 rounded-md hover:bg-bg-secondary transition-colors"
                 aria-label="User menu"
                 aria-expanded={showUserMenu}
               >
-                <div className="h-8 w-8 rounded-full gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-semibold">
+                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm">
                   {user?.name?.charAt(0).toUpperCase() || 'U'}
                 </div>
-                <span className="hidden md:inline text-sm font-medium text-slate-700 dark:text-slate-300">
+                <span className="hidden md:inline text-sm font-medium text-text-primary">
                   {user?.name}
                 </span>
-                <User className="hidden md:block h-4 w-4 text-slate-500" />
+                <User className="hidden md:block h-4 w-4 text-text-secondary" />
               </button>
 
               {/* Dropdown Menu */}
@@ -110,20 +93,20 @@ const TopBar: React.FC = () => {
                   />
 
                   {/* Menu */}
-                  <div className="absolute right-0 mt-2 w-48 rounded-lg shadow-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 z-50">
+                  <div className="absolute right-0 mt-2 w-48 rounded-lg shadow-md bg-surface border border-border z-50">
                     <div className="py-2">
-                      <div className="px-4 py-2 border-b border-slate-700">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white">
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-sm font-medium text-text-primary">
                           {user?.name}
                         </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-text-secondary mt-1">
                           {user?.email}
                         </p>
                       </div>
 
                       <button
                         onClick={handleLogout}
-                        className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        className="flex items-center w-full px-4 py-2 text-sm text-error hover:bg-error-light transition-colors"
                       >
                         <LogOut className="mr-3 h-4 w-4" />
                         Sign Out

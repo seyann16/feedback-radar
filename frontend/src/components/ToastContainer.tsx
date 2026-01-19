@@ -11,30 +11,30 @@ const ToastContainer: React.FC = () => {
   const getIcon = (type: Toast['type']) => {
     switch (type) {
       case 'success':
-        return <CheckCircle className="w-5 h-5 text-green-400" />;
+        return <CheckCircle className="w-5 h-5 text-success" />;
       case 'error':
-        return <XCircle className="w-5 h-5 text-red-400" />;
+        return <XCircle className="w-5 h-5 text-error" />;
       case 'warning':
-        return <AlertTriangle className="w-5 h-5 text-yellow-400" />;
+        return <AlertTriangle className="w-5 h-5 text-warning" />;
       case 'info':
       default:
-        return <Info className="w-5 h-5 text-blue-400" />;
+        return <Info className="w-5 h-5 text-primary" />;
     }
   };
 
   const getStyles = (type: Toast['type']) => {
-    const baseStyles = 'rounded-lg shadow-lg border backdrop-blur-sm transform transition-all duration-300';
+    const baseStyles = 'rounded-lg shadow-md border backdrop-blur-sm transform transition-all duration-300';
 
     switch (type) {
       case 'success':
-        return `${baseStyles} bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200`;
+        return `${baseStyles} bg-success-light border-success text-success-dark`;
       case 'error':
-        return `${baseStyles} bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200`;
+        return `${baseStyles} bg-error-light border-error text-error-dark`;
       case 'warning':
-        return `${baseStyles} bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-200`;
+        return `${baseStyles} bg-warning-light border-warning text-warning-dark`;
       case 'info':
       default:
-        return `${baseStyles} bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-200`;
+        return `${baseStyles} bg-primary-light border-primary text-primary-dark`;
     }
   };
 

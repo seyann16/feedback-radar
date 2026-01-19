@@ -42,7 +42,6 @@ const Dashboard: React.FC = () => {
     queryFn: async () => {
       if (!currentWorkspace) throw new Error("No workspace selected");
 
-      // Using the actual endpoint from api.php: Route::get('/summary', ...)
       const response = await axiosInstance.get("/dashboard/summary", {
         params: { workspace_id: currentWorkspace.id },
       });
@@ -56,13 +55,11 @@ const Dashboard: React.FC = () => {
   const refreshCacheMutation = useMutation({
     mutationFn: async () => {
       if (!currentWorkspace) return;
-      // Matching api.php: Route::post('/workspace/{workspace}/refresh-cache', ...)
       await axiosInstance.post(
         `/dashboard/workspace/${currentWorkspace.id}/refresh-cache`
       );
     },
     onSuccess: () => {
-      // Invalidate all dashboard related queries
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-themes"] });
       queryClient.invalidateQueries({ queryKey: ["sentiment-trend"] });
@@ -97,25 +94,25 @@ const Dashboard: React.FC = () => {
   // 3. Loading/Error States
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      <div className="min-h-screen bg-bg-primary flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }
 
   if (error || !currentWorkspace) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-cool-50 to-slate-cool-100 p-12 flex justify-center">
-        <div className="text-center max-w-md bg-white rounded-3xl shadow-clay p-8">
-          <h2 className="text-xl font-bold text-slate-cool-900">
+      <div className="min-h-screen bg-bg-primary p-12 flex justify-center">
+        <div className="text-center max-w-md bg-surface border border-border rounded-lg p-8">
+          <h2 className="text-xl font-bold text-text-primary">
             Unable to load Dashboard
           </h2>
-          <p className="text-slate-cool-600 mt-4">
+          <p className="text-text-secondary mt-4">
             {error ? (error as Error).message : "Select a workspace"}
           </p>
           <button
             onClick={() => refetch()}
-            className="mt-6 px-6 py-3 bg-primary-600 text-white rounded-3xl hover:bg-primary-700 transition-all shadow-clay-positive active:scale-95 active:shadow-clay-pressed"
+            className="mt-6 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
           >
             Retry
           </button>
@@ -125,7 +122,6 @@ const Dashboard: React.FC = () => {
   }
 
   // 4. Transform Data for Layout
-  // The backend returns pre-calculated percentages in sentiment_distribution
   const statsData = apiResponse?.data;
 
   const statsProps: DashboardSummaryStats = {
@@ -133,7 +129,6 @@ const Dashboard: React.FC = () => {
     positive_pct: statsData?.sentiment_distribution.positive || 0,
     neutral_pct: statsData?.sentiment_distribution.neutral || 0,
     negative_pct: statsData?.sentiment_distribution.negative || 0,
-    // Backend doesn't track "active_users", so we use "today_feedback" as the activity metric
     feedback_today: statsData?.today_feedback || 0,
     total_themes: statsData?.unique_themes || 0,
   };

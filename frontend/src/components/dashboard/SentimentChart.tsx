@@ -58,7 +58,6 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     "all" | "positive" | "negative" | "neutral"
   >("all");
 
-  // Fetch sentiment trend data
   const {
     data: trendData,
     isLoading,
@@ -83,23 +82,19 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
       return data.data;
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
-  // Format data for charts
   const chartData = useMemo(() => {
     if (!trendData) return [];
 
-    // Format dates for display
     return trendData.map((point) => ({
       ...point,
       formattedDate: new Date(point.date).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       }),
-
-      // Calculate percentages for stacked chartData
       positivePercent:
         point.total > 0 ? (point.positive / point.total) * 100 : 0,
       negativePercent:
@@ -108,7 +103,6 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     }));
   }, [trendData]);
 
-  // Calculate summary statistics
   const summaryStats = useMemo(() => {
     if (!trendData || trendData.length === 0) {
       return { avgPositive: 0, avgNegative: 0, peakDay: null, total: 0 };
@@ -138,7 +132,6 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     };
   }, [trendData]);
 
-  // Custom tooltip component
   const CustomToolTip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
@@ -146,41 +139,41 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-white p-4 rounded-xl shadow-lg border border-gray-200 min-w-[200px]"
+          className="bg-surface border border-border rounded-lg p-4 shadow-md min-w-[200px]"
         >
-          <p className="font-medium text-gray-900 mb-2">{data.formattedDate}</p>
+          <p className="font-medium text-text-primary mb-2">{data.formattedDate}</p>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-mint-500" />
-                <span className="text-sm">Positive</span>
+                <div className="w-3 h-3 rounded-full bg-success" />
+                <span className="text-sm text-text-secondary">Positive</span>
               </span>
-              <span className="font-medium text-mint-600">
+              <span className="font-medium text-text-primary">
                 {data.positive}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-slate-cool-500" />
-                <span className="text-sm">Neutral</span>
+                <div className="w-3 h-3 rounded-full bg-text-tertiary" style={{ backgroundColor: '#64748b' }} />
+                <span className="text-sm text-text-secondary">Neutral</span>
               </span>
-              <span className="font-medium text-slate-cool-600">
+              <span className="font-medium text-text-primary">
                 {data.neutral}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-coral-500" />
-                <span className="text-sm">Negative</span>
+                <div className="w-3 h-3 rounded-full bg-error" />
+                <span className="text-sm text-text-secondary">Negative</span>
               </span>
-              <span className="font-medium text-coral-600">
+              <span className="font-medium text-text-primary">
                 {data.negative}
               </span>
             </div>
-            <div className="pt-2 border-t border-gray-100 mt-2">
+            <div className="pt-2 border-t border-border mt-2">
               <div className="flex items-center justify-between font-medium">
-                <span>Total</span>
-                <span className="text-gray-900">{data.total}</span>
+                <span className="text-text-secondary">Total</span>
+                <span className="text-text-primary">{data.total}</span>
               </div>
             </div>
           </div>
@@ -190,7 +183,6 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     return null;
   };
 
-  // Custom legend component
   const renderLegend = (props: any) => {
     const { payload } = props;
     return (
@@ -207,18 +199,17 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
             }}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
               selectedMetric === "all" || selectedMetric === entry.dataKey
-                ? "bg-gray-100"
+                ? "bg-bg-secondary"
                 : "opacity-40"
             }`}
           >
             <div
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: entry.color }}
-            >
-              <span className="text-sm font-medium capitalize">
-                {entry.value}
-              </span>
-            </div>
+            />
+            <span className="text-sm font-medium capitalize text-text-secondary">
+              {entry.value}
+            </span>
           </motion.div>
         ))}
       </div>
@@ -227,13 +218,13 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-3xl shadow-clay p-8">
+      <div className="bg-surface border border-border rounded-lg p-6 md:p-8">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-          <div className="h-64 bg-gray-200 rounded"></div>
+          <div className="h-8 bg-bg-secondary rounded w-1/3"></div>
+          <div className="h-64 bg-bg-secondary rounded"></div>
           <div className="flex gap-4">
-            <div className="h-10 bg-gray-200 rounded w-24"></div>
-            <div className="h-10 bg-gray-200 rounded w-24"></div>
+            <div className="h-10 bg-bg-secondary rounded w-24"></div>
+            <div className="h-10 bg-bg-secondary rounded w-24"></div>
           </div>
         </div>
       </div>
@@ -242,13 +233,13 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
   if (error) {
     return (
-      <div className="bg-white rounded-3xl shadow-clay-negative p-8 text-center">
-        <p className="text-coral-600 font-medium mb-6">
+      <div className="bg-surface border border-border rounded-lg p-6 md:p-8 text-center">
+        <p className="text-error font-medium mb-6">
           Failed to load sentiment data
         </p>
         <button
           onClick={() => refetch()}
-          className="px-6 py-3 bg-coral-100 text-coral-700 rounded-3xl hover:bg-coral-200 active:scale-95 active:shadow-clay-pressed transition-all shadow-clay flex items-center gap-2 mx-auto"
+          className="px-6 py-3 bg-error-light text-error rounded-lg hover:bg-error-light/80 transition-colors flex items-center gap-2 mx-auto"
         >
           <RefreshCw className="w-4 h-4" />
           Retry
@@ -261,29 +252,29 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white rounded-3xl shadow-clay overflow-hidden"
+      className="bg-surface border border-border rounded-lg overflow-hidden"
     >
       {/* Header with Controls */}
-      <div className="p-8 border-b border-slate-cool-100">
+      <div className="p-6 md:p-8 border-b border-border">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Sentiment Trend</h2>
-            <p className="text-gray-600 text-sm mt-1">
+            <h2 className="text-xl font-bold text-text-primary">Sentiment Trend</h2>
+            <p className="text-text-secondary text-sm mt-1">
               Track feedback sentiment over time
             </p>
           </div>
 
           {showControls && (
-            <div className="flex flex-wrap items-center">
-              <div className="flex bg-slate-cool-100 rounded-3xl p-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex bg-bg-secondary rounded-lg p-1">
                 {(["7d", "30d", "90d"] as const).map((range) => (
                   <button
                     key={range}
                     onClick={() => setTimeRange(range)}
-                    className={`px-6 py-3 rounded-3xl text-sm font-medium transition-all active:scale-95 active:shadow-clay-pressed ${
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                       timeRange === range
-                        ? "bg-white shadow-clay text-gray-800"
-                        : "text-slate-cool-600 hover:text-slate-cool-900"
+                        ? "bg-surface border border-border text-text-primary"
+                        : "text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     {range}
@@ -292,11 +283,11 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
               </div>
 
               {/* Chart Type Selector */}
-              <div className="flex bg-slate-cool-100 rounded-3xl p-1">
+              <div className="flex bg-bg-secondary rounded-lg p-1">
                 <button
                   onClick={() => setChartType("area")}
-                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
-                    chartType === "area" ? "bg-white shadow-clay" : ""
+                  className={`p-2 rounded-lg transition-colors ${
+                    chartType === "area" ? "bg-surface border border-border" : ""
                   }`}
                   title="Area Chart"
                 >
@@ -304,8 +295,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </button>
                 <button
                   onClick={() => setChartType("line")}
-                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
-                    chartType === "line" ? "bg-white shadow-clay" : ""
+                  className={`p-2 rounded-lg transition-colors ${
+                    chartType === "line" ? "bg-surface border border-border" : ""
                   }`}
                   title="Line Chart"
                 >
@@ -313,8 +304,8 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </button>
                 <button
                   onClick={() => setChartType("bar")}
-                  className={`p-3 rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed ${
-                    chartType === "bar" ? "bg-white shadow-clay" : ""
+                  className={`p-2 rounded-lg transition-colors ${
+                    chartType === "bar" ? "bg-surface border border-border" : ""
                   }`}
                   title="Bar Chart"
                 >
@@ -323,7 +314,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
                 {/* Export Button */}
                 <button
-                  className="p-3 text-slate-cool-600 hover:text-slate-cool-900 hover:bg-white rounded-3xl transition-all active:scale-95 active:shadow-clay-pressed shadow-clay"
+                  className="p-2 text-text-secondary hover:text-text-primary hover:bg-surface rounded-lg transition-colors"
                   title="Export Data"
                 >
                   <Download className="w-4 h-4" />
@@ -337,37 +328,37 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mt-8"
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6 mt-6 md:mt-8"
         >
-          <div className="bg-mint-50 p-6 rounded-3xl shadow-clay-positive">
-            <div className="text-2xl font-bold text-mint-700">
+          <div className="bg-success-light border border-border p-4 md:p-6 rounded-lg">
+            <div className="text-2xl font-bold text-text-primary">
               {summaryStats.avgPositive}
             </div>
-            <div className="text-sm text-mint-600">Avg Positive/Day</div>
+            <div className="text-sm text-text-secondary">Avg Positive/Day</div>
           </div>
-          <div className="bg-slate-cool-50 p-6 rounded-3xl shadow-clay-neutral">
-            <div className="text-2xl font-bold text-slate-cool-700">
+          <div className="bg-bg-secondary border border-border p-4 md:p-6 rounded-lg">
+            <div className="text-2xl font-bold text-text-primary">
               {summaryStats.avgNeutral}
             </div>
-            <div className="text-sm text-slate-cool-600">Avg Neutral/Day</div>
+            <div className="text-sm text-text-secondary">Avg Neutral/Day</div>
           </div>
-          <div className="bg-coral-50 p-6 rounded-3xl shadow-clay-negative">
-            <div className="text-2xl font-bold text-coral-700">
+          <div className="bg-error-light border border-border p-4 md:p-6 rounded-lg">
+            <div className="text-2xl font-bold text-text-primary">
               {summaryStats.avgNegative}
             </div>
-            <div className="text-sm text-coral-600">Avg Negative/Day</div>
+            <div className="text-sm text-text-secondary">Avg Negative/Day</div>
           </div>
-          <div className="bg-slate-cool-50 p-6 rounded-3xl shadow-clay-neutral">
-            <div className="text-2xl font-bold text-slate-cool-700">
+          <div className="bg-bg-secondary border border-border p-4 md:p-6 rounded-lg">
+            <div className="text-2xl font-bold text-text-primary">
               {summaryStats.total.toLocaleString()}
             </div>
-            <div className="text-sm text-slate-cool-600">Total Feedback</div>
+            <div className="text-sm text-text-secondary">Total Feedback</div>
           </div>
-          <div className="bg-mint-50 p-6 rounded-3xl shadow-clay-positive">
-            <div className="text-2xl font-bold text-mint-700">
+          <div className="bg-success-light border border-border p-4 md:p-6 rounded-lg">
+            <div className="text-2xl font-bold text-text-primary">
               {summaryStats.positivePercentage}%
             </div>
-            <div className="text-sm text-mint-600">Overall Positive</div>
+            <div className="text-sm text-text-secondary">Overall Positive</div>
           </div>
         </motion.div>
       </div>
@@ -377,17 +368,17 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
         <ResponsiveContainer width="100%" height={height}>
           {chartType === "area" ? (
             <AreaChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
               <XAxis
                 dataKey="formattedDate"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
               <Tooltip content={<CustomToolTip />} />
               <Legend content={renderLegend} />
@@ -424,17 +415,17 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
             </AreaChart>
           ) : chartType === "line" ? (
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
               <XAxis
                 dataKey="formattedDate"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
               <Tooltip content={<CustomToolTip />} />
               <Legend content={renderLegend} />
@@ -466,19 +457,19 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
             </LineChart>
           ) : (
             <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
               <XAxis
                 dataKey="formattedDate"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<CustomToolTip />} />
               <Legend content={renderLegend} />
               <Bar
                 dataKey="positive"
@@ -512,14 +503,14 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100"
+            className="mt-6 p-4 bg-primary-light border border-border rounded-lg"
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-mint-700 font-medium">
+                <p className="text-sm text-primary-dark font-medium">
                   Peak Feedback Day
                 </p>
-                <p className="text-slate-cool-900 font-bold mt-1">
+                <p className="text-text-primary font-bold mt-1">
                   {new Date(summaryStats.peakDay.date).toLocaleDateString(
                     "en-US",
                     {
@@ -531,10 +522,10 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-mint-700">
+                <p className="text-2xl font-bold text-primary-dark">
                   {summaryStats.peakDay.total}
                 </p>
-                <p className="text-sm text-mint-600">total feedback</p>
+                <p className="text-sm text-text-secondary">total feedback</p>
               </div>
             </div>
           </motion.div>

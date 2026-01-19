@@ -127,10 +127,10 @@ const Analytics: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-bg-primary flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-600 mx-auto mb-4" />
-          <p className="text-slate-600 dark:text-slate-400">Loading analytics...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-text-secondary">Loading analytics...</p>
         </div>
       </div>
     );
@@ -138,17 +138,17 @@ const Analytics: React.FC = () => {
 
   if (error || !currentWorkspace) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 p-8 flex justify-center">
-        <div className="text-center max-w-md">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+      <div className="min-h-screen bg-bg-primary p-8 flex justify-center">
+        <div className="text-center max-w-md bg-surface border border-border rounded-lg p-8">
+          <h2 className="text-xl font-bold text-text-primary">
             Unable to load Analytics
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 mt-2">
+          <p className="text-text-secondary mt-2">
             {error ? (error as Error).message : "Select a workspace"}
           </p>
           <button
             onClick={() => refetch()}
-            className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
           >
             Retry
           </button>
@@ -160,23 +160,23 @@ const Analytics: React.FC = () => {
   const analyticsData = data?.data;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20 md:pb-0">
-      <div className="max-w-7xl mx-auto p-4 md:p-8">
+    <div className="min-h-screen bg-bg-primary pb-20 md:pb-0">
+      <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-6 md:mb-8">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl md:text-3xl font-bold text-text-primary">
                 Analytics
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 mt-2">
+              <p className="text-text-secondary mt-2">
                 Detailed insights and trends for {currentWorkspace.name}
               </p>
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={handleExport}
-                className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-2"
+                className="px-4 py-2 border border-border text-text-primary rounded-lg hover:bg-bg-secondary transition-colors flex items-center gap-2"
               >
                 <Download className="h-4 w-4" />
                 Export
@@ -184,7 +184,7 @@ const Analytics: React.FC = () => {
               <button
                 onClick={() => refetch()}
                 disabled={isLoading}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -195,11 +195,11 @@ const Analytics: React.FC = () => {
           {/* Filters */}
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-slate-500" />
+              <Calendar className="h-4 w-4 text-text-tertiary" />
               <select
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
-                className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="px-3 py-2 border border-border rounded-lg bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value={7}>Last 7 days</option>
                 <option value={30}>Last 30 days</option>
@@ -209,11 +209,11 @@ const Analytics: React.FC = () => {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-slate-500" />
+              <Filter className="h-4 w-4 text-text-tertiary" />
               <select
                 value={interval}
                 onChange={(e) => setInterval(e.target.value as "day" | "week" | "month")}
-                className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="px-3 py-2 border border-border rounded-lg bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="day">Daily</option>
                 <option value="week">Weekly</option>
@@ -224,52 +224,52 @@ const Analytics: React.FC = () => {
         </div>
 
         {/* Performance Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 md:mb-8">
+          <div className="bg-surface border border-border rounded-lg p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Total Feedback</p>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                <p className="text-sm text-text-secondary">Total Feedback</p>
+                <p className="text-2xl font-bold text-text-primary mt-1">
                   {analyticsData?.sentiment_distribution.total.toLocaleString() || 0}
                 </p>
               </div>
-              <Activity className="h-8 w-8 text-primary-600" />
+              <Activity className="h-8 w-8 text-primary" />
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+          <div className="bg-surface border border-border rounded-lg p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Avg Confidence</p>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                <p className="text-sm text-text-secondary">Avg Confidence</p>
+                <p className="text-2xl font-bold text-text-primary mt-1">
                   {analyticsData?.performance_metrics.avg_confidence.toFixed(2) || "0.00"}
                 </p>
               </div>
-              <TrendingUp className="h-8 w-8 text-green-600" />
+              <TrendingUp className="h-8 w-8 text-success" />
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+          <div className="bg-surface border border-border rounded-lg p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Processing Rate</p>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                <p className="text-sm text-text-secondary">Processing Rate</p>
+                <p className="text-2xl font-bold text-text-primary mt-1">
                   {analyticsData?.performance_metrics.processing_rate.toFixed(1) || "0.0"}%
                 </p>
               </div>
-              <Upload className="h-8 w-8 text-blue-600" />
+              <Upload className="h-8 w-8 text-primary" />
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+          <div className="bg-surface border border-border rounded-lg p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Top Themes</p>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                <p className="text-sm text-text-secondary">Top Themes</p>
+                <p className="text-2xl font-bold text-text-primary mt-1">
                   {analyticsData?.themes_with_trends.length || 0}
                 </p>
               </div>
-              <Filter className="h-8 w-8 text-purple-600" />
+              <Filter className="h-8 w-8 text-text-tertiary" />
             </div>
           </div>
         </div>
@@ -277,24 +277,25 @@ const Analytics: React.FC = () => {
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Volume Trends Chart */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          <div className="bg-surface border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
               Volume Trends
             </h3>
             <ResponsiveContainer width="100%" height={300}>
               <AreaChart data={analyticsData?.volume_trends || []}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fill: "#64748b" }}
+                  tick={{ fill: "var(--color-text-tertiary)" }}
                   tickFormatter={(value) => format(new Date(value), "MMM d")}
                 />
-                <YAxis tick={{ fill: "#64748b" }} />
+                <YAxis tick={{ fill: "var(--color-text-tertiary)" }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "rgba(255, 255, 255, 0.95)",
-                    border: "1px solid #e2e8f0",
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
                     borderRadius: "8px",
+                    color: "var(--color-text-primary)",
                   }}
                 />
                 <Legend />
@@ -327,8 +328,8 @@ const Analytics: React.FC = () => {
           </div>
 
           {/* Sentiment Distribution Pie Chart */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          <div className="bg-surface border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
               Sentiment Distribution
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -364,6 +365,12 @@ const Analytics: React.FC = () => {
                   <Cell fill={COLORS.neutral} />
                 </Pie>
                 <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    color: "var(--color-text-primary)",
+                  }}
                   formatter={(value: number, name: string, props: any) => [
                     `${value} (${props.payload.percentage}%)`,
                     name,
@@ -374,27 +381,34 @@ const Analytics: React.FC = () => {
           </div>
 
           {/* Hourly Distribution */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          <div className="bg-surface border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
               Hourly Distribution
             </h3>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={analyticsData?.hourly_distribution || []}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#64748b" }}
+                  tick={{ fill: "var(--color-text-tertiary)" }}
                 />
-                <YAxis tick={{ fill: "#64748b" }} />
-                <Tooltip />
+                <YAxis tick={{ fill: "var(--color-text-tertiary)" }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    color: "var(--color-text-primary)",
+                  }}
+                />
                 <Bar dataKey="count" fill={COLORS.primary} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           {/* Source Distribution */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          <div className="bg-surface border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
               Source Distribution
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -402,15 +416,22 @@ const Analytics: React.FC = () => {
                 data={analyticsData?.source_distribution || []}
                 layout="vertical"
               >
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis type="number" tick={{ fill: "#64748b" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} />
+                <XAxis type="number" tick={{ fill: "var(--color-text-tertiary)" }} />
                 <YAxis
                   dataKey="source"
                   type="category"
-                  tick={{ fill: "#64748b" }}
+                  tick={{ fill: "var(--color-text-tertiary)" }}
                   width={100}
                 />
-                <Tooltip />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    color: "var(--color-text-primary)",
+                  }}
+                />
                 <Bar dataKey="count" fill={COLORS.secondary} />
               </BarChart>
             </ResponsiveContainer>
@@ -418,24 +439,24 @@ const Analytics: React.FC = () => {
         </div>
 
         {/* Themes with Trends */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+        <div className="bg-surface border border-border rounded-lg p-6 mb-6">
+          <h3 className="text-lg font-semibold text-text-primary mb-4">
             Top Themes with Trends
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-slate-700 dark:text-slate-300">
+                <tr className="border-b border-border">
+                  <th className="text-left py-3 px-4 text-sm font-medium text-text-secondary">
                     Theme
                   </th>
-                  <th className="text-right py-3 px-4 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text-secondary">
                     Total Count
                   </th>
-                  <th className="text-right py-3 px-4 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text-secondary">
                     Recent Count
                   </th>
-                  <th className="text-right py-3 px-4 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text-secondary">
                     Trend
                   </th>
                 </tr>
@@ -444,25 +465,25 @@ const Analytics: React.FC = () => {
                 {analyticsData?.themes_with_trends.map((theme) => (
                   <tr
                     key={theme.id}
-                    className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                    className="border-b border-border hover:bg-bg-secondary transition-colors"
                   >
-                    <td className="py-3 px-4 text-slate-900 dark:text-white font-medium">
+                    <td className="py-3 px-4 text-text-primary font-medium">
                       {theme.name}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-600 dark:text-slate-400">
+                    <td className="py-3 px-4 text-right text-text-secondary">
                       {theme.total_count.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-600 dark:text-slate-400">
+                    <td className="py-3 px-4 text-right text-text-secondary">
                       {theme.recent_count.toLocaleString()}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <span
                         className={`inline-flex items-center gap-1 ${
                           theme.trend_direction === "up"
-                            ? "text-green-600"
+                            ? "text-success"
                             : theme.trend_direction === "down"
-                            ? "text-red-600"
-                            : "text-slate-600"
+                            ? "text-error"
+                            : "text-text-secondary"
                         }`}
                       >
                         {theme.trend_direction === "up" && <TrendingUp className="h-4 w-4" />}
@@ -481,20 +502,27 @@ const Analytics: React.FC = () => {
 
         {/* Upload Activity */}
         {analyticsData?.upload_activity && analyticsData.upload_activity.length > 0 && (
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          <div className="bg-surface border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
               Upload Activity
             </h3>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={analyticsData.upload_activity}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fill: "#64748b" }}
+                  tick={{ fill: "var(--color-text-tertiary)" }}
                   tickFormatter={(value) => format(new Date(value), "MMM d")}
                 />
-                <YAxis tick={{ fill: "#64748b" }} />
-                <Tooltip />
+                <YAxis tick={{ fill: "var(--color-text-tertiary)" }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    color: "var(--color-text-primary)",
+                  }}
+                />
                 <Legend />
                 <Line
                   type="monotone"
