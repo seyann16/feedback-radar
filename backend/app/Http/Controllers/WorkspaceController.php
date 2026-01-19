@@ -32,6 +32,8 @@ class WorkspaceController extends Controller
                     'name' => $workspace->name,
                     'role' => $workspace->pivot->role,
                     'ai_calls_today' => $workspace->ai_calls_today,
+                    'daily_limit' => $workspace->daily_limit,
+                    'daily_remaining' => $workspace->getRemainingAiCalls(),
                     'settings' => $workspace->settings,
                     'created_at' => $workspace->created_at,
                 ];
@@ -81,6 +83,8 @@ class WorkspaceController extends Controller
             'name' => $workspace->name,
             'role' => 'owner',
             'ai_calls_today' => 0,
+            'daily_limit' => $workspace->daily_limit,
+            'daily_remaining' => $workspace->getRemainingAiCalls(),
             'settings' => $workspace->settings,
         ], 201);
     }
@@ -153,6 +157,8 @@ class WorkspaceController extends Controller
             'name' => $workspace->name,
             'role' => $workspace->pivot->role,
             'ai_calls_today' => $workspace->ai_calls_today,
+            'daily_limit' => $workspace->daily_limit,
+            'daily_remaining' => $workspace->getRemainingAiCalls(),
             'settings' => $workspace->settings,
             'created_at' => $workspace->created_at,
             'user_count' => $workspace->users()->count(),

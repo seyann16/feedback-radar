@@ -195,9 +195,22 @@ class ProcessCsvJob implements ShouldQueue
 
             if (!empty($feedbackData)) {
                 // Dispatch unified batch proccessing job
+                Log::info('Dispatching ProcessFeedbackBatch job', [
+                    'csv_upload_id' => $csvUpload->id,
+                    'feedback_count' => count($feedbackData),
+                ]);
+                
                 ProcessFeedbackBatch::dispatch($csvUpload->id, $feedbackData)
                     ->onQueue('feedback-processing');
+                    
+                Log::info('ProcessFeedbackBatch job dispatched successfully', [
+                    'csv_upload_id' => $csvUpload->id,
+                ]);
             } else {
+                Log::warning('No feedback data to process', [
+                    'csv_upload_id' => $csvUpload->id,
+                    'total_rows' => $rowCount,
+                ]);
                 $csvUpload->update(['status' => 'completed']);
             }
 

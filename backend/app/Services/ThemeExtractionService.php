@@ -270,7 +270,13 @@ class ThemeExtractionService
             foreach ($theme['item_indices'] as $index) 
             {
                 $item = $feedbackItems[$index];
-                $sentiment = $item->sentiment ?? 'neutral';
+                // Convert enum to string value if it's an enum
+                $sentiment = $item->sentiment;
+                if ($sentiment instanceof \App\Enums\FeedbackSentiment) {
+                    $sentiment = $sentiment->value;
+                } elseif ($sentiment === null) {
+                    $sentiment = 'neutral';
+                }
                 $sentimentCounts[$sentiment]++;
             }
 

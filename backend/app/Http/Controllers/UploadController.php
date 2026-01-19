@@ -87,13 +87,14 @@ class UploadController extends Controller
         ]);
 
         // Dispatch the CSV processing job
+        // In local environment with sync queue, jobs process immediately
+        // With database queue, jobs need queue workers to process them
         $job = ProcessCsvJob::dispatch($filePath, $workspaceId, $user->id)
             ->onQueue('csv-processing');
-
-        // Get the actual job ID from the dispatch result
+        
         $jobId = method_exists($job, 'getJobId') 
             ? $job->getJobId() 
-            : (string) Str::uuid(); // Fallback to UUID if job ID not available
+            : (string) Str::uuid();
 
         return response()->json([
             'message' => 'CSV uploaded successfully. Processing started.',

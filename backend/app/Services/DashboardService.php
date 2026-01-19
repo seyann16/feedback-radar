@@ -163,11 +163,12 @@ class DashboardService
                     $workspace->id,
                 )->count();
 
-                // Use a single query for all sentiment counts
+                // Use a single query for all sentiment counts (exclude NULL sentiments)
                 $sentimentCounts = FeedbackItem::where(
                     "workspace_id",
                     $workspace->id,
                 )
+                    ->whereNotNull("sentiment")
                     ->select("sentiment", DB::raw("count(*) as count"))
                     ->groupBy("sentiment")
                     ->pluck("count", "sentiment")
@@ -256,9 +257,10 @@ class DashboardService
                     $current->addDay();
                 }
 
-                // Query sentiment data grouped by day
+                // Query sentiment data grouped by day (exclude NULL sentiments)
                 $trendData = FeedbackItem::where("workspace_id", $workspace->id)
                     ->whereBetween("created_at", [$startDate, $endDate])
+                    ->whereNotNull("sentiment")
                     ->select([
                         DB::raw("DATE(created_at) as date"),
                         "sentiment",

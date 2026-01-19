@@ -7,7 +7,7 @@ use App\Models\FeedbackItem;
 use App\Models\Workspace;
 use App\Services\AiService;
 use App\Services\ThemeExtractionService;
-use Illuminate\Bus\Batchable;
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 
 class ProcessFeedbackBatch implements ShouldQueue
 {
-    use Batchable, Dispatchable, InteractsWithQueue, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
     public $backoff = [60, 300];
@@ -36,16 +36,21 @@ class ProcessFeedbackBatch implements ShouldQueue
 
     public function handle(AiService $aiService, ThemeExtractionService $themeService): void
     {
-        if ($this->batch() && $this->batch()->cancelled()) {
-            return;
-        }
-
+        // Force log to file immediately to debug
+        \Illuminate\Support\Facades\Log::channel('single')->info('=== ProcessFeedbackBatch STARTED ===', [
+            'csv_upload_id' => $this->csvUploadId,
+            'item_count' => count($this->feedbackIds),
+            'feedback_ids' => $this->feedbackIds,
+            'timestamp' => now()->toISOString(),
+        ]);
+        
         $csvUpload = CsvUpload::findOrFail($this->csvUploadId);
         $workspace = Workspace::findOrFail($csvUpload->workspace_id);
 
         Log::info('Processing feedback batch', [
             'csv_upload_id' => $this->csvUploadId,
             'item_count' => count($this->feedbackIds),
+            'feedback_ids' => $this->feedbackIds,
         ]);
 
         try {
@@ -89,28 +94,84 @@ class ProcessFeedbackBatch implements ShouldQueue
         $processedCount = 0;
         $quotaUsed = 0;
         
+        Log::info('Starting sentiment processing', [
+            'csv_upload_id' => $this->csvUploadId,
+            'feedback_count' => count($this->feedbackIds),
+        ]);
+        
         DB::transaction(function () use ($aiService, $workspace, $csvUpload, &$processedCount, &$quotaUsed) {
-            // Lock workspace for the entire batch
+            // Lock workspace for the entire batch and get fresh quota
             $lockedWorkspace = Workspace::where('id', $workspace->id)
                 ->lockForUpdate()
                 ->first();
+                
+            // Refresh to get latest quota values
+            $lockedWorkspace->refresh();
                 
             // Check quota once for the entire batch
             $itemsToProcess = count($this->feedbackIds);
             $availableQuota = $lockedWorkspace->getRemainingAiCalls();
             
-            if ($availableQuota < $itemsToProcess) {
-                throw new \Exception("Insufficient AI quota. Available: {$availableQuota}, Needed: {$itemsToProcess}");
-            }
+            Log::info('Checking AI quota', [
+                'workspace_id' => $lockedWorkspace->id,
+                'ai_calls_today' => $lockedWorkspace->ai_calls_today,
+                'daily_limit' => $lockedWorkspace->daily_limit,
+                'available_quota' => $availableQuota,
+                'needed' => $itemsToProcess,
+            ]);
             
-            foreach ($this->feedbackIds as $index => $feedbackId) {
+            // If quota is insufficient, degrade gracefully: process what we can.
+            $processable = min($itemsToProcess, $availableQuota);
+            if ($processable < $itemsToProcess) {
+                Log::warning('Insufficient AI quota for full batch; processing partial batch', [
+                    'csv_upload_id' => $csvUpload->id,
+                    'available' => $availableQuota,
+                    'needed' => $itemsToProcess,
+                    'will_process' => $processable,
+                ]);
+                $csvUpload->update([
+                    'metadata' => array_merge($csvUpload->metadata ?? [], [
+                        'quota_limited' => true,
+                        'quota_available' => $availableQuota,
+                        'quota_needed' => $itemsToProcess,
+                        'quota_limited_at' => now()->toISOString(),
+                    ]),
+                ]);
+            }
+
+            if ($processable <= 0) {
+                Log::warning('No AI quota available; skipping sentiment processing', [
+                    'csv_upload_id' => $csvUpload->id,
+                    'available' => $availableQuota,
+                    'needed' => $itemsToProcess,
+                ]);
+                return;
+            }
+
+            // Only process the first N items we have quota for
+            $idsToProcess = array_slice($this->feedbackIds, 0, $processable);
+            $textsToProcess = array_slice($this->feedbackTexts, 0, $processable);
+
+            foreach ($idsToProcess as $index => $feedbackId) {
                 $feedbackItem = FeedbackItem::find($feedbackId);
 
                 if (!$feedbackItem) continue;
 
                 try {
                     // Get sentiment
-                    $sentimentResult = $aiService->analyzeSentiment($this->feedbackTexts[$index]);
+                    Log::debug('Processing sentiment for feedback item', [
+                        'feedback_id' => $feedbackId,
+                        'text_preview' => substr($textsToProcess[$index], 0, 50),
+                    ]);
+                    
+                    $sentimentResult = $aiService->analyzeSentiment($textsToProcess[$index]);
+
+                    Log::info('Sentiment analysis completed', [
+                        'feedback_id' => $feedbackId,
+                        'sentiment' => $sentimentResult['sentiment'],
+                        'confidence' => $sentimentResult['confidence'],
+                        'provider' => $sentimentResult['provider'] ?? 'unknown',
+                    ]);
 
                     // Update feedback item
                     $feedbackItem->update([
@@ -142,6 +203,20 @@ class ProcessFeedbackBatch implements ShouldQueue
                     ]);
                 }
             }
+
+            // Mark remaining items as pending due to quota (so UI can explain why)
+            if ($processable < $itemsToProcess) {
+                $skippedIds = array_slice($this->feedbackIds, $processable);
+                foreach ($skippedIds as $skippedId) {
+                    $item = FeedbackItem::find($skippedId);
+                    if (!$item) continue;
+                    $item->update([
+                        'status' => 'pending',
+                        'error_message' => 'Insufficient AI quota to process this item yet.',
+                    ]);
+                    $csvUpload->increment('failed_rows');
+                }
+            }
             
             // Update quota once for the entire batch
             if ($quotaUsed > 0) {
@@ -154,11 +229,21 @@ class ProcessFeedbackBatch implements ShouldQueue
             $csvUpload->increment('processed_rows', $processedCount);
         }
         
+        Log::info('Sentiment processing completed', [
+            'csv_upload_id' => $this->csvUploadId,
+            'processed_count' => $processedCount,
+            'quota_used' => $quotaUsed,
+        ]);
+        
         return $processedCount;
     }
 
     private function extractAndAssignThemes(ThemeExtractionService $themeService, CsvUpload $csvUpload, Workspace $workspace): void
     {
+        Log::info('Starting theme extraction', [
+            'csv_upload_id' => $this->csvUploadId,
+        ]);
+        
         // Get all processed feedback items from this CSV
         $feedbackItems = FeedbackItem::where('csv_upload_id', $this->csvUploadId)
             ->where('status', 'processed')
@@ -167,9 +252,16 @@ class ProcessFeedbackBatch implements ShouldQueue
         if ($feedbackItems->isEmpty()) {
             Log::warning('No processed feedback items found for theme extraction', [
                 'csv_upload_id' => $this->csvUploadId,
+                'total_feedback_items' => FeedbackItem::where('csv_upload_id', $this->csvUploadId)->count(),
+                'pending_feedback_items' => FeedbackItem::where('csv_upload_id', $this->csvUploadId)->where('status', 'pending')->count(),
             ]);
             return;
         }
+        
+        Log::info('Found processed feedback items for theme extraction', [
+            'csv_upload_id' => $this->csvUploadId,
+            'item_count' => $feedbackItems->count(),
+        ]);
 
         // Check quota for theme extraction (embeddings)
         $requiredCalls = ceil($feedbackItems->count() / 20); // Estimate based on batch size

@@ -92,6 +92,8 @@ class AiService
                 'text_length' => strlen($text),
                 'sentiment' => $result['sentiment'],
                 'confidence' => $result['confidence'],
+                'provider' => 'huggingface',
+                'method' => 'ai_api',
             ]);
 
             return $result;
@@ -112,6 +114,8 @@ class AiService
                     'text_length' => strlen($text),
                     'sentiment' => $result['sentiment'],
                     'confidence' => $result['confidence'],
+                    'provider' => 'openrouter',
+                    'method' => 'ai_api',
                 ]);
 
                 return $result;
@@ -125,7 +129,17 @@ class AiService
                 $this->recordFailure();
 
                 // Final fallback to keyword analysis
-                return $this->keywordSentimentAnalysis($text);
+                Log::info('Using keyword-based sentiment analysis fallback', [
+                    'text_length' => strlen($text),
+                    'method' => 'keyword_fallback',
+                ]);
+                $result = $this->keywordSentimentAnalysis($text);
+                Log::info('Keyword sentiment analysis result', [
+                    'sentiment' => $result['sentiment'],
+                    'confidence' => $result['confidence'],
+                    'method' => 'keyword_fallback',
+                ]);
+                return $result;
             }
         }
     }
@@ -295,12 +309,14 @@ class AiService
             $confidence = 0.5;
         }
 
-        Log::info('Keyword sentiment analysis used', [
+        Log::info('Keyword sentiment analysis used (FALLBACK METHOD)', [
             'text_length' => strlen($text),
             'positive_count' => $positiveCount,
             'negative_count' => $negativeCount,
             'sentiment' => $sentiment,
             'confidence' => $confidence,
+            'method' => 'keyword_fallback',
+            'provider' => 'keyword_fallback',
         ]);
 
         return [
@@ -529,7 +545,7 @@ class AiService
                 ])
                 ->timeout(15)
                 ->retry(2, 200)
-                ->post('https://api-inference.huggingface.co/models/' . self::EMBEDDING_MODEL, [
+                ->post('https://router.huggingface.co/hf-inference/models/' . self::EMBEDDING_MODEL, [
                     'inputs' => $batch,
                     'options' => [
                         'wait_for_model' => true
