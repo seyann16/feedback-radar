@@ -5,8 +5,12 @@ namespace App\Jobs;
 use App\Models\CsvUpload;
 use App\Models\FeedbackItem;
 use App\Models\Workspace;
+use App\Models\Theme;
 use App\Services\AiService;
 use App\Services\ThemeExtractionService;
+use App\Services\DashboardService;
+use App\Notifications\CsvProcessingCompleted;
+use App\Notifications\CsvProcessingFailed;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -55,20 +59,49 @@ class ProcessFeedbackBatch implements ShouldQueue
 
         try {
             // STEP 1: Process sentiment for all items in batch
+            $csvUpload->update([
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'stage' => 'analyzing_sentiment',
+                    'sentiment_analysis_started_at' => now()->toISOString(),
+                ]),
+            ]);
+            
             $this->processSentiments($aiService, $workspace, $csvUpload);
 
             // STEP 2: Extract themes using clustering (batch processing)
+            $csvUpload->update([
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'stage' => 'extracting_themes',
+                    'theme_extraction_started_at' => now()->toISOString(),
+                ]),
+            ]);
+            
             $this->extractAndAssignThemes($themeService, $csvUpload, $workspace);
 
-            // Update CSV upload status
+            // Update CSV upload status to completed
             $csvUpload->update([
                 'status' => 'completed',
                 'processed_at' => now(),
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'stage' => 'completed',
+                    'completed_at' => now()->toISOString(),
+                ]),
             ]);
+
+            // Invalidate dashboard cache so frontend gets fresh data
+            $dashboardService = app(DashboardService::class);
+            $dashboardService->invalidateCache($workspace->id);
+
+            // Notify uploader (in-app + email), if enabled in workspace settings
+            $notifyEnabled = (bool) (($workspace->settings['notifications'] ?? true));
+            if ($notifyEnabled && $csvUpload->user) {
+                $csvUpload->user->notify(new CsvProcessingCompleted($csvUpload));
+            }
 
             Log::info('Feedback batch processing completed', [
                 'csv_upload_id' => $this->csvUploadId,
                 'processed_items' => count($this->feedbackIds),
+                'cache_invalidated' => true,
             ]);
         } catch (\Exception $e) {
             $csvUpload->update([
@@ -78,6 +111,12 @@ class ProcessFeedbackBatch implements ShouldQueue
                     'failed_at' => now()->toISOString(),
                 ]),
             ]);
+
+            // Notify uploader (in-app + email), if enabled
+            $notifyEnabled = (bool) (($workspace->settings['notifications'] ?? true));
+            if ($notifyEnabled && $csvUpload->user) {
+                $csvUpload->user->notify(new CsvProcessingFailed($csvUpload, $e->getMessage()));
+            }
 
             Log::error('Feedback batch processing failed', [
                 'csv_upload_id' => $this->csvUploadId,
@@ -101,11 +140,21 @@ class ProcessFeedbackBatch implements ShouldQueue
         
         DB::transaction(function () use ($aiService, $workspace, $csvUpload, &$processedCount, &$quotaUsed) {
             // Lock workspace for the entire batch and get fresh quota
-            $lockedWorkspace = Workspace::where('id', $workspace->id)
+            // Use pessimistic locking to prevent race conditions
+            $lockedWorkspace = Workspace::withoutGlobalScope(\App\Scopes\WorkspaceScope::class)
+                ->where('id', $workspace->id)
                 ->lockForUpdate()
                 ->first();
                 
-            // Refresh to get latest quota values
+            if (!$lockedWorkspace) {
+                Log::error('Workspace not found during quota check', [
+                    'workspace_id' => $workspace->id,
+                    'csv_upload_id' => $csvUpload->id,
+                ]);
+                throw new \Exception("Workspace not found");
+            }
+                
+            // Refresh to get latest quota values (double-check after lock)
             $lockedWorkspace->refresh();
                 
             // Check quota once for the entire batch
@@ -221,6 +270,8 @@ class ProcessFeedbackBatch implements ShouldQueue
             // Update quota once for the entire batch
             if ($quotaUsed > 0) {
                 $lockedWorkspace->increment('ai_calls_today', $quotaUsed);
+                // Monthly usage must also be incremented for quota display / enforcement
+                $lockedWorkspace->increment('ai_credits_used_this_month', $quotaUsed);
             }
         });
         
@@ -228,6 +279,14 @@ class ProcessFeedbackBatch implements ShouldQueue
         if ($processedCount > 0) {
             $csvUpload->increment('processed_rows', $processedCount);
         }
+        
+        // Update metadata with sentiment completion
+        $csvUpload->update([
+            'metadata' => array_merge($csvUpload->metadata ?? [], [
+                'sentiment_analysis_completed_at' => now()->toISOString(),
+                'sentiment_processed_count' => $processedCount,
+            ]),
+        ]);
         
         Log::info('Sentiment processing completed', [
             'csv_upload_id' => $this->csvUploadId,
@@ -279,8 +338,9 @@ class ProcessFeedbackBatch implements ShouldQueue
 
             // Assign themes to feedback items
             foreach ($themes as $themeData) {
-                // Store theme in database
-                $theme = $workspace->themes()->create([
+                // Store theme in database - explicitly set workspace_id
+                $theme = \App\Models\Theme::create([
+                    'workspace_id' => $workspace->id,
                     'name' => $themeData['name'],
                     'keywords' => $themeData['keywords'],
                     'sentiment_distribution' => $themeData['sentiment_distribution'],
@@ -298,10 +358,23 @@ class ProcessFeedbackBatch implements ShouldQueue
                 }
             }
 
-            // Deduct quota for embeddings
-            for ($i = 0; $i < $requiredCalls; $i++) {
-                $workspace->incrementAiCalls();
-            }
+            // Deduct quota for embeddings (daily + monthly) atomically
+            DB::transaction(function () use ($workspace, $requiredCalls) {
+                $lockedWorkspace = Workspace::where('id', $workspace->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $lockedWorkspace->increment('ai_calls_today', $requiredCalls);
+                $lockedWorkspace->increment('ai_credits_used_this_month', $requiredCalls);
+            });
+
+            // Update metadata with theme extraction completion
+            $csvUpload->update([
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'theme_extraction_completed_at' => now()->toISOString(),
+                    'themes_created' => count($themes),
+                ]),
+            ]);
 
             Log::info('Theme extraction completed', [
                 'csv_upload_id' => $this->csvUploadId,

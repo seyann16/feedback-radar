@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Validation\ValidationException;
 
 class UploadController extends Controller
@@ -86,22 +88,73 @@ class UploadController extends Controller
             'storage_path' => basename($filePath), // Only filename, not full path
         ]);
 
-        // Dispatch the CSV processing job
-        // In local environment with sync queue, jobs process immediately
-        // With database queue, jobs need queue workers to process them
-        $job = ProcessCsvJob::dispatch($filePath, $workspaceId, $user->id)
-            ->onQueue('csv-processing');
-        
-        $jobId = method_exists($job, 'getJobId') 
-            ? $job->getJobId() 
-            : (string) Str::uuid();
+        // Create CSV Upload record first for status tracking
+        $csvUpload = \App\Models\CsvUpload::create([
+            'workspace_id' => $workspaceId,
+            'user_id' => $user->id,
+            'file_name' => basename($filePath),
+            'file_path' => $filePath,
+            'original_name' => $file->getClientOriginalName(),
+            'status' => 'pending',
+            'metadata' => [
+                'uploaded_at' => now()->toISOString(),
+                'file_size' => $file->getSize(),
+            ],
+        ]);
+
+        // Execute CSV job IMMEDIATELY by calling handle() directly
+        // This bypasses the queue system entirely and ensures processing happens
+        // We do this in background to avoid blocking the HTTP response
+        try {
+            // Update status to processing
+            $csvUpload->update(['status' => 'processing']);
+            
+            // Create job instance
+            $job = new ProcessCsvJob($filePath, $workspaceId, $user->id, $csvUpload->id);
+            
+            // Execute job immediately by calling handle() directly
+            // This is the most reliable way to ensure jobs execute
+            // Note: This will block the request until processing completes
+            // For large files, consider using queue workers in production
+            $job->handle();
+            
+            Log::info('CSV job executed successfully', [
+                'csv_upload_id' => $csvUpload->id,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to process CSV job', [
+                'csv_upload_id' => $csvUpload->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            // Update CSV upload status to failed
+            $csvUpload->update([
+                'status' => 'failed',
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'error' => $e->getMessage(),
+                    'failed_at' => now()->toISOString(),
+                ]),
+            ]);
+            
+            // Return error response but don't break the upload
+            return response()->json([
+                'message' => 'CSV uploaded but processing failed: ' . $e->getMessage(),
+                'csv_upload_id' => $csvUpload->id,
+                'file_name' => $file->getClientOriginalName(),
+                'status' => 'failed',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
 
         return response()->json([
             'message' => 'CSV uploaded successfully. Processing started.',
-            'job_id' => $jobId,
+            'csv_upload_id' => $csvUpload->id,
             'file_name' => $file->getClientOriginalName(),
             'file_size' => $file->getSize(),
             'workspace_id' => $workspaceId,
+            // Return the *actual* current status (job may have already completed)
+            'status' => $csvUpload->fresh()->status,
         ], 202);      
     }
 
@@ -192,30 +245,90 @@ class UploadController extends Controller
      * 
      * @param Request $request
      * @param int $workspaceId
-     * @param string $jobId
+     * @param int $csvUploadId
      * @return JsonResponse
      */
-    public function uploadStatus(Request $request, $workspaceId, $jobId): JsonResponse
+    public function uploadStatus(Request $request, $workspaceId, $csvUploadId): JsonResponse
     {
-        // In production, we will check the actual job status from queue
-        // For now, we'll return a mock status
-        $statuses = array_column(FeedbackStatus::cases(), 'value');
-        $mockStatus = $statuses[array_rand($statuses)];
+        $user = $request->user();
 
-        $mockProgress = match($mockStatus) {
-            'pending' => 0,
-            'processing' => rand(30, 80),
-            'processed' => 100,
-            'failed' => rand(0, 100), 
-        };
+        // Validate workspace access
+        $workspace = Workspace::where('id', $workspaceId)
+            ->whereHas('users', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->first();
+
+        if (!$workspace) {
+            return response()->json([
+                'message' => 'Workspace not found or access denied.',
+            ], 404);
+        }
+
+        $csvUpload = \App\Models\CsvUpload::where('id', $csvUploadId)
+            ->where('workspace_id', $workspaceId)
+            ->first();
+
+        if (!$csvUpload) {
+            return response()->json([
+                'message' => 'CSV upload not found.',
+            ], 404);
+        }
+
+        // Calculate progress percentage
+        $progress = 0;
+        $stage = 'uploaded';
+        
+        if ($csvUpload->total_rows > 0) {
+            $progress = min(100, round(($csvUpload->processed_rows / $csvUpload->total_rows) * 100, 1));
+        }
+
+        // Determine current stage based on status and metadata
+        $metadata = $csvUpload->metadata ?? [];
+        if (isset($metadata['stage'])) {
+            $stage = $metadata['stage'];
+        } else {
+            switch ($csvUpload->status) {
+                case 'pending':
+                    $stage = 'uploaded';
+                    break;
+                case 'processing':
+                    if ($csvUpload->processed_rows > 0) {
+                        $stage = 'analyzing';
+                    } else {
+                        $stage = 'parsing';
+                    }
+                    break;
+                case 'completed':
+                    $stage = 'completed';
+                    break;
+                case 'failed':
+                    $stage = 'failed';
+                    break;
+            }
+        }
+
+        // Estimate completion time
+        $estimatedCompletion = null;
+        if ($csvUpload->status === 'processing' && $csvUpload->processed_rows > 0 && $csvUpload->total_rows > 0) {
+            $remainingRows = $csvUpload->total_rows - $csvUpload->processed_rows;
+            // Estimate ~0.5 seconds per row
+            $estimatedSeconds = $remainingRows * 0.5;
+            $estimatedCompletion = now()->addSeconds($estimatedSeconds)->toIso8601String();
+        }
 
         return response()->json([
-            'job_id' => $jobId,
-            'status' => $mockStatus,
-            'progress' => $mockProgress,
-            'estimated_completion' => now()->addMinutes(rand(1, 10))->toIso8601String(),
-            'processed_rows' => rand(0, 1000),
-            'total_rows' => 1000,
+            'csv_upload_id' => $csvUpload->id,
+            'status' => $csvUpload->status,
+            'stage' => $stage,
+            'progress' => $progress,
+            'processed_rows' => $csvUpload->processed_rows,
+            'total_rows' => $csvUpload->total_rows,
+            'failed_rows' => $csvUpload->failed_rows,
+            'file_name' => $csvUpload->original_name,
+            'estimated_completion' => $estimatedCompletion,
+            'created_at' => $csvUpload->created_at->toIso8601String(),
+            'updated_at' => $csvUpload->updated_at->toIso8601String(),
+            'metadata' => $metadata,
         ]);
     }
 
@@ -236,46 +349,37 @@ class UploadController extends Controller
                 $query->where('user_id', $user->id);
             })->first();
 
-        // In production, we would query actual upload history
-        // For now, return mock data
-        $uploads = [
-            [
-                'id' => Str::uuid(),
-                'file_name' => 'customer_feedback_q1.csv',
-                'status' => 'completed',
-                'processed_rows' => 1250,
-                'total_rows' => 1250,
-                'uploaded_at' => now()->subDays(1)->toIso8601String(),
-                'completed_at' => now()->subDays(1)->addMinutes(5)->toIso8601String(),
-            ],
-            [
-                'id' => Str::uuid(),
-                'file_name' => 'app_reviews_march.csv',
-                'status' => 'processing',
-                'processed_rows' => 750,
-                'total_rows' => 1500,
-                'uploaded_at' => now()->subHours(2)->toIso8601String(),
-                'completed_at' => null,
-            ],
-            [
-                'id' => Str::uuid(),
-                'file_name' => 'survey_data_feb.csv',
-                'status' => 'failed',
-                'processed_rows' => 0,
-                'total_rows' => 500,
-                'uploaded_at' => now()->subDays(3)->toIso8601String(),
-                'completed_at' => now()->subDays(3)->addMinutes(1)->toIso8601String(),
-                'error_message' => 'Invalid CSV format on row 45',
-            ],
-        ];
+        if (!$workspace) {
+            return response()->json([
+                'message' => 'Workspace not found or access denied.',
+            ], 404);
+        }
+
+        $limit = (int) $request->query('limit', 10);
+        $limit = max(1, min($limit, 50));
+
+        $uploads = \App\Models\CsvUpload::query()
+            ->where('workspace_id', $workspaceId)
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get()
+            ->map(function (\App\Models\CsvUpload $upload) {
+                return [
+                    'id' => $upload->id,
+                    'original_name' => $upload->original_name,
+                    'status' => $upload->status,
+                    'processed_rows' => (int) ($upload->processed_rows ?? 0),
+                    'total_rows' => (int) ($upload->total_rows ?? 0),
+                    'failed_rows' => (int) ($upload->failed_rows ?? 0),
+                    'created_at' => $upload->created_at?->toIso8601String(),
+                    'updated_at' => $upload->updated_at?->toIso8601String(),
+                    'metadata' => $upload->metadata ?? [],
+                ];
+            });
 
         return response()->json([
-            'workspace_id' => $workspaceId,
+            'workspace_id' => (int) $workspaceId,
             'uploads' => $uploads,
-            'total_uploads' => count($uploads),
-            'successful_uploads' => 1,
-            'failed_uploads' => 1,
-            'pending_uploads' => 1,
         ]);
     }
 }

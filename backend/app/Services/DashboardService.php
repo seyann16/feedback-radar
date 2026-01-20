@@ -273,9 +273,14 @@ class DashboardService
                 // Fill in the data
                 foreach ($trendData as $row) {
                     $date = Carbon::parse($row->date)->format("Y-m-d");
+                    
+                    // Convert enum to string value for array key
+                    $sentimentValue = $row->sentiment instanceof \App\Enums\FeedbackSentiment 
+                        ? $row->sentiment->value 
+                        : (string) $row->sentiment;
 
-                    if (isset($dates[$date])) {
-                        $dates[$date][$row->sentiment] = (int) $row->count;
+                    if (isset($dates[$date]) && isset($dates[$date][$sentimentValue])) {
+                        $dates[$date][$sentimentValue] = (int) $row->count;
                         $dates[$date]["total"] += (int) $row->count;
                     }
                 }
@@ -328,16 +333,22 @@ class DashboardService
                         "last_processed_at",
                     ])
                     ->map(function ($theme) {
-                        $sentiment = json_decode(
-                            $theme->sentiment_distribution,
-                            true,
-                        );
+                        // sentiment_distribution is already cast as array in Theme model
+                        $sentiment = is_array($theme->sentiment_distribution) 
+                            ? $theme->sentiment_distribution 
+                            : (json_decode($theme->sentiment_distribution, true) ?? ['positive' => 0, 'neutral' => 0, 'negative' => 0]);
+                        
+                        // keywords is already cast as array in Theme model
+                        $keywords = is_array($theme->keywords)
+                            ? $theme->keywords
+                            : (json_decode($theme->keywords, true) ?? []);
+                        
                         $total = array_sum($sentiment);
 
                         return [
                             "id" => $theme->id,
                             "name" => $theme->name,
-                            "keywords" => json_decode($theme->keywords, true),
+                            "keywords" => $keywords,
                             "item_count" => $theme->item_count,
                             "sentiment_percentages" =>
                                 $total > 0
@@ -360,7 +371,7 @@ class DashboardService
                                         "negative" => 0,
                                         "neutral" => 0,
                                     ],
-                            "last_updated" => $theme->last_processed_at->toISOString(),
+                            "last_updated" => $theme->last_processed_at ? $theme->last_processed_at->toISOString() : now()->toISOString(),
                         ];
                     })
                     ->toArray();
@@ -440,31 +451,12 @@ class DashboardService
 
     /**
      * Get quota usage information
+     * Now uses the smart quota system aligned with Paddle billing
      */
     public function getQuotaUsage(Workspace $workspace): array
     {
-        // TODO: Integrate with billing system
-        $totalItems = FeedbackItem::where(
-            "workspace_id",
-            $workspace->id,
-        )->count();
-        $thisMonthItems = FeedbackItem::where("workspace_id", $workspace->id)
-            ->whereMonth("created_at", now()->month)
-            ->whereYear("created_at", now()->year)
-            ->count();
-
-        $planQuota = $workspace->plan_quota ?? 100;
-
-        return [
-            "used_this_month" => $thisMonthItems,
-            "total_used" => $totalItems,
-            "plan_quota" => $planQuota,
-            "percentage_used" =>
-                $planQuota > 0
-                    ? round(($thisMonthItems / $planQuota) * 100, 1)
-                    : 0,
-            "remaining" => max(0, $planQuota - $thisMonthItems),
-        ];
+        // Use the workspace's quota summary which is aligned with Paddle billing
+        return $workspace->getQuotaSummary();
     }
 
     /**

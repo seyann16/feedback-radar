@@ -33,6 +33,15 @@ class Workspace extends Model
     ];
 
     /**
+     * Cashier Paddle: email used to create / identify customer.
+     * If paddle_email is missing, fall back to owner email.
+     */
+    public function paddleEmail(): ?string
+    {
+        return $this->paddle_email ?? $this->owner?->email;
+    }
+
+    /**
      * Get the owner of the workspace
      */
     public function owner(): BelongsTo
@@ -235,24 +244,33 @@ class Workspace extends Model
      */
     public function getQuotaSummary(): array
     {
+        // Ensure plan_type is set (default to 'free' if null)
+        $planType = $this->plan_type ?? 'free';
+        
+        // If plan_type was null, update it in the database
+        if ($this->plan_type === null) {
+            $this->update(['plan_type' => 'free']);
+            $this->refresh();
+        }
+        
         $limits = $this->getPlanLimits();
 
         return [
-            "plan_name" => config("billing.plans.{$this->plan_type}.name", ucfirst($this->plan_type)),
-            "plan_type" => $this->plan_type,
+            "plan_name" => config("billing.plans.{$planType}.name", ucfirst($planType)),
+            "plan_type" => $planType,
             "monthly" => [
-                "used" => $this->ai_credits_used_this_month,
+                "used" => $this->ai_credits_used_this_month ?? 0,
                 "limit" => $this->monthly_limit,
-                "remaining" => max(0, $this->monthly_limit - $this->ai_credits_used_this_month),
+                "remaining" => max(0, $this->monthly_limit - ($this->ai_credits_used_this_month ?? 0)),
                 "percentage" => $this->monthly_limit > 0 ?
-                    min(100, round(($this->ai_credits_used_this_month / $this->monthly_limit) * 100, 1)) : 0,
+                    min(100, round((($this->ai_credits_used_this_month ?? 0) / $this->monthly_limit) * 100, 1)) : 0,
             ],
             "daily" => [
-                "used" => $this->ai_calls_today,
+                "used" => $this->ai_calls_today ?? 0,
                 "limit" => $this->daily_limit,
                 "remaining" => $this->getRemainingAiCalls(),
                 "percentage" => $this->daily_limit > 0 ?
-                    min(100, round(($this->ai_calls_today / $this->daily_limit) * 100, 1)) : 0,
+                    min(100, round((($this->ai_calls_today ?? 0) / $this->daily_limit) * 100, 1)) : 0,
             ],
         ];
     }

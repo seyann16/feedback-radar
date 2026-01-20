@@ -177,7 +177,7 @@ class AnalyticsService
                 ->get();
 
             // Get trend data for each theme
-            $themesWithTrends = $themes->map(function ($theme) use ($workspace, $startDate) {
+            $themesWithTrends = $themes->map(function ($theme) use ($workspace, $startDate, $days) {
                 $recentCount = DB::table('feedback_item_theme')
                     ->join('feedback_items', 'feedback_item_theme.feedback_item_id', '=', 'feedback_items.id')
                     ->where('feedback_item_theme.theme_id', $theme->id)

@@ -539,13 +539,15 @@ class AiService
 
         foreach ($batches as $batchIndex => $batch) {
             try {
+                // Use the correct endpoint for sentence-transformers models
+                // For feature-extraction, we send inputs as array of strings
                 $response = Http::withHeaders([
                     'Authorization' => 'Bearer ' . $this->huggingFaceToken,
                     'Content-Type' => 'application/json'
                 ])
-                ->timeout(15)
+                ->timeout(30)
                 ->retry(2, 200)
-                ->post('https://router.huggingface.co/hf-inference/models/' . self::EMBEDDING_MODEL, [
+                ->post('https://router.huggingface.co/hf-inference/models/' . self::EMBEDDING_MODEL . '/pipeline/feature-extraction', [
                     'inputs' => $batch,
                     'options' => [
                         'wait_for_model' => true
@@ -553,7 +555,9 @@ class AiService
                 ]);
 
                 if ($response->failed()) {
-                    throw new \Exception('Hugging Face API Error: ' . $response->status());
+                    $errorBody = $response->json();
+                    $errorMsg = isset($errorBody['error']) ? $errorBody['error'] : 'HTTP ' . $response->status();
+                    throw new \Exception('Hugging Face API Error: ' . $errorMsg);
                 }
 
                 $data = $response->json();
@@ -568,8 +572,14 @@ class AiService
                     throw new \Exception('Hugging Face Model Error: ' . ($data['error'] ?? 'Unknown'));
                 }
 
-                // Merge results
-                $allEmbeddings = array_merge($allEmbeddings, $data);
+                // Handle response format - could be array of arrays or single array
+                if (isset($data[0]) && is_array($data[0])) {
+                    // Response is array of embeddings: [[0.1, 0.2, ...], [0.3, 0.4, ...]]
+                    $allEmbeddings = array_merge($allEmbeddings, $data);
+                } else {
+                    // Response might be single embedding or different format
+                    $allEmbeddings[] = $data;
+                }
 
                 if (count($batches) > 1) {
                     usleep(200000);

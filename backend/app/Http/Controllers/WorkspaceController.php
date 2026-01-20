@@ -22,11 +22,12 @@ class WorkspaceController extends Controller
          */
         $user = Auth::user();
 
-        // Get workspaces with user's role an AI call count
+        // Get workspaces with user's role, AI call count, and quota summary
         $workspaces = $user->workspaces()
             ->withPivot('role')
             ->get()
             ->map(function($workspace) {
+                $quotaSummary = $workspace->getQuotaSummary();
                 return [
                     'id' => $workspace->id,
                     'name' => $workspace->name,
@@ -34,6 +35,8 @@ class WorkspaceController extends Controller
                     'ai_calls_today' => $workspace->ai_calls_today,
                     'daily_limit' => $workspace->daily_limit,
                     'daily_remaining' => $workspace->getRemainingAiCalls(),
+                    'quota_summary' => $quotaSummary,
+                    'plan_type' => $workspace->plan_type ?? 'free',
                     'settings' => $workspace->settings,
                     'created_at' => $workspace->created_at,
                 ];
@@ -61,10 +64,11 @@ class WorkspaceController extends Controller
 
         // Create workspace in transaction
         $workspace = DB::transaction(function () use ($request, $user) {
-            // Create workspace
+            // Create workspace with plan_type set to 'free' by default
             $workspace = Workspace::create([
                 'name' => $request->name,
                 'owner_id' => $user->id,
+                'plan_type' => 'free', // Ensure plan_type is set
                 'settings' => [
                     'theme' => 'light',
                     'language' => 'en',
@@ -78,6 +82,7 @@ class WorkspaceController extends Controller
             return $workspace;
         });
 
+        $quotaSummary = $workspace->getQuotaSummary();
         return response()->json([
             'id' => $workspace->id,
             'name' => $workspace->name,
@@ -85,6 +90,8 @@ class WorkspaceController extends Controller
             'ai_calls_today' => 0,
             'daily_limit' => $workspace->daily_limit,
             'daily_remaining' => $workspace->getRemainingAiCalls(),
+            'quota_summary' => $quotaSummary,
+            'plan_type' => $workspace->plan_type ?? 'free',
             'settings' => $workspace->settings,
         ], 201);
     }
@@ -152,6 +159,7 @@ class WorkspaceController extends Controller
             ], 404);
         }
 
+        $quotaSummary = $workspace->getQuotaSummary();
         return response()->json([
             'id' => $workspace->id,
             'name' => $workspace->name,
@@ -159,6 +167,8 @@ class WorkspaceController extends Controller
             'ai_calls_today' => $workspace->ai_calls_today,
             'daily_limit' => $workspace->daily_limit,
             'daily_remaining' => $workspace->getRemainingAiCalls(),
+            'quota_summary' => $quotaSummary,
+            'plan_type' => $workspace->plan_type ?? 'free',
             'settings' => $workspace->settings,
             'created_at' => $workspace->created_at,
             'user_count' => $workspace->users()->count(),

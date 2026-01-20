@@ -8,6 +8,7 @@ use App\Jobs\DeleteUploadedFile;
 use App\Models\CsvUpload;
 use App\Scopes\WorkspaceScope;
 use App\Jobs\ProcessFeedbackBatch;
+use App\Notifications\CsvProcessingFailed;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -15,6 +16,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Bus;
 use Exception;
 
 class ProcessCsvJob implements ShouldQueue
@@ -45,6 +47,7 @@ class ProcessCsvJob implements ShouldQueue
     protected $filePath;
     protected $workspaceId;
     protected $userId;
+    protected $csvUploadId;
 
     /**
      * Create a new job instance.
@@ -52,12 +55,14 @@ class ProcessCsvJob implements ShouldQueue
      * @param string $filePath
      * @param int $workspaceId
      * @param int $userId
+     * @param int|null $csvUploadId
      */
-    public function __construct($filePath, $workspaceId, $userId)
+    public function __construct($filePath, $workspaceId, $userId, $csvUploadId = null)
     {
         $this->filePath = $filePath;
         $this->workspaceId = $workspaceId;
         $this->userId = $userId;
+        $this->csvUploadId = $csvUploadId;
     }
 
     /**
@@ -108,17 +113,38 @@ class ProcessCsvJob implements ShouldQueue
         }
 
         try {
-            // Create CSV Upload Record
-            $csvUpload = CsvUpload::create([
-                'workspace_id' => $workspace->id,
-                'user_id' => $this->userId,
-                'file_name' => basename($this->filePath),
+            // Get or create CSV Upload Record
+            if ($this->csvUploadId) {
+                $csvUpload = CsvUpload::findOrFail($this->csvUploadId);
+                $csvUpload->update([
+                    'status' => 'processing',
+                    'metadata' => array_merge($csvUpload->metadata ?? [], [
+                        'stage' => 'parsing',
+                        'processing_started_at' => now()->toISOString(),
+                    ]),
+                ]);
+            } else {
+                // Fallback: create if not provided (for backwards compatibility)
+                $csvUpload = CsvUpload::create([
+                    'workspace_id' => $workspace->id,
+                    'user_id' => $this->userId,
+                    'file_name' => basename($this->filePath),
+                    'file_path' => $this->filePath,
+                    'original_name' => basename($this->filePath),
+                    'status' => 'processing',
+                    'metadata' => [
+                        'uploaded_at' => now()->toISOString(),
+                        'stage' => 'parsing',
+                        'processing_started_at' => now()->toISOString(),
+                    ],
+                ]);
+            }
+            
+            // Log that processing has started
+            Log::info('CSV processing job started', [
+                'csv_upload_id' => $csvUpload->id,
+                'workspace_id' => $this->workspaceId,
                 'file_path' => $this->filePath,
-                'original_name' => basename($this->filePath),
-                'status' => 'processing',
-                'metadata' => [
-                    'uploaded_at' => now()->toISOString(),
-                ], 
             ]);
 
             $feedbackData = [];
@@ -190,28 +216,76 @@ class ProcessCsvJob implements ShouldQueue
 
             fclose($file);
 
-            // Update CSV Upload with total rows
-            $csvUpload->update(['total_rows' => $rowCount]);
+            // Update CSV Upload with total rows and parsing completion
+            $csvUpload->update([
+                'total_rows' => $rowCount,
+                'metadata' => array_merge($csvUpload->metadata ?? [], [
+                    'stage' => 'parsing_complete',
+                    'parsing_completed_at' => now()->toISOString(),
+                ]),
+            ]);
 
             if (!empty($feedbackData)) {
-                // Dispatch unified batch proccessing job
+                // Update status to indicate sentiment analysis is starting
+                $csvUpload->update([
+                    'metadata' => array_merge($csvUpload->metadata ?? [], [
+                        'stage' => 'analyzing_sentiment',
+                        'sentiment_analysis_started_at' => now()->toISOString(),
+                    ]),
+                ]);
+
+                // Dispatch unified batch processing job for sentiment and theme analysis
                 Log::info('Dispatching ProcessFeedbackBatch job', [
                     'csv_upload_id' => $csvUpload->id,
                     'feedback_count' => count($feedbackData),
                 ]);
                 
-                ProcessFeedbackBatch::dispatch($csvUpload->id, $feedbackData)
-                    ->onQueue('feedback-processing');
+                // Execute ProcessFeedbackBatch IMMEDIATELY by calling handle() directly
+                // This ensures sentiment and theme analysis runs right away
+                try {
+                    $batchJob = new ProcessFeedbackBatch($csvUpload->id, $feedbackData);
                     
-                Log::info('ProcessFeedbackBatch job dispatched successfully', [
-                    'csv_upload_id' => $csvUpload->id,
-                ]);
+                    // Resolve dependencies manually for direct execution
+                    $aiService = app(\App\Services\AiService::class);
+                    $themeService = app(\App\Services\ThemeExtractionService::class);
+                    
+                    // Execute job immediately
+                    $batchJob->handle($aiService, $themeService);
+                    
+                    Log::info('ProcessFeedbackBatch job executed successfully', [
+                        'csv_upload_id' => $csvUpload->id,
+                    ]);
+                } catch (\Exception $e) {
+                    Log::error('Failed to process feedback batch', [
+                        'csv_upload_id' => $csvUpload->id,
+                        'error' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString(),
+                    ]);
+                    
+                    // Update CSV upload status
+                    $csvUpload->update([
+                        'status' => 'failed',
+                        'metadata' => array_merge($csvUpload->metadata ?? [], [
+                            'batch_error' => $e->getMessage(),
+                            'failed_at' => now()->toISOString(),
+                        ]),
+                    ]);
+                    
+                    // Re-throw to propagate error
+                    throw $e;
+                }
             } else {
                 Log::warning('No feedback data to process', [
                     'csv_upload_id' => $csvUpload->id,
                     'total_rows' => $rowCount,
                 ]);
-                $csvUpload->update(['status' => 'completed']);
+                $csvUpload->update([
+                    'status' => 'completed',
+                    'metadata' => array_merge($csvUpload->metadata ?? [], [
+                        'stage' => 'completed',
+                        'completed_at' => now()->toISOString(),
+                    ]),
+                ]);
             }
 
             // Log processing results
@@ -235,7 +309,16 @@ class ProcessCsvJob implements ShouldQueue
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            $csvUpload->update(['status' => 'failed']);
+            if (isset($csvUpload)) {
+                $csvUpload->update([
+                    'status' => 'failed',
+                    'metadata' => array_merge($csvUpload->metadata ?? [], [
+                        'stage' => 'failed',
+                        'error' => $e->getMessage(),
+                        'failed_at' => now()->toISOString(),
+                    ]),
+                ]);
+            }
             $this->fail($e);
         }
     }
@@ -371,6 +454,25 @@ class ProcessCsvJob implements ShouldQueue
             'error' => $exception->getMessage(),
             'trace' => $exception->getTraceAsString(),
         ]);
+
+        // Notify uploader (in-app + email) when the job fails, if enabled
+        try {
+            if ($this->csvUploadId) {
+                $csvUpload = CsvUpload::find($this->csvUploadId);
+                if ($csvUpload) {
+                    $workspace = Workspace::withoutGlobalScope(WorkspaceScope::class)->find($this->workspaceId);
+                    $notifyEnabled = (bool) (($workspace?->settings['notifications'] ?? true));
+                    if ($notifyEnabled && $csvUpload->user) {
+                        $csvUpload->user->notify(new CsvProcessingFailed($csvUpload, $exception->getMessage()));
+                    }
+                }
+            }
+        } catch (\Throwable $notifyEx) {
+            Log::warning('Failed to send CSV failure notification', [
+                'csv_upload_id' => $this->csvUploadId,
+                'error' => $notifyEx->getMessage(),
+            ]);
+        }
 
         // Cleanup file on failure
         if (Storage::exists($this->filePath)) {

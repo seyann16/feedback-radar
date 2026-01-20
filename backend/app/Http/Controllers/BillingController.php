@@ -93,22 +93,96 @@ class BillingController extends Controller
         try {
             // Get user email for checkout
             $user = Auth::user();
+
+            if (!$user || empty($user->email)) {
+                return response()->json([
+                    'message' => 'Cannot initiate checkout: your account has no email address.',
+                ], 400);
+            }
+
+            // Cashier Paddle needs an email on the Billable model (Workspace) to create a customer
+            if (empty($workspace->paddle_email)) {
+                $workspace->forceFill([
+                    'paddle_email' => $user->email,
+                ])->save();
+            }
             
-            // Create checkout session
-            $checkout = $workspace->checkout($paddlePlanId, [
-                'success_url' => env('FRONTEND_URL', 'http://localhost:5173') . '/settings?checkout=success',
-                'email' => $user->email,
-            ]);
+            // Use subscribe() method which accepts price ID (plan ID)
+            // subscribe() returns a checkout session object
+            $checkout = $workspace->subscribe($paddlePlanId, 'default')
+                ->returnTo(env('FRONTEND_URL', 'http://localhost:5173') . '/settings?checkout=success');
+
+            // The checkout object should have a way to get the URL
+            // Let's inspect it and try different approaches
+            $checkoutUrl = null;
+            
+            if (is_object($checkout)) {
+                // Try to get URL using reflection to see all available methods/properties
+                $reflection = new \ReflectionObject($checkout);
+                
+                // Check for URL-related methods
+                foreach ($reflection->getMethods() as $method) {
+                    $methodName = strtolower($method->getName());
+                    if (strpos($methodName, 'url') !== false && $method->getNumberOfParameters() === 0) {
+                        try {
+                            $checkoutUrl = $checkout->{$method->getName()}();
+                            if (!empty($checkoutUrl) && is_string($checkoutUrl)) {
+                                break;
+                            }
+                        } catch (\Exception $e) {
+                            // Continue trying other methods
+                        }
+                    }
+                }
+                
+                // If no method worked, check properties
+                if (empty($checkoutUrl)) {
+                    foreach ($reflection->getProperties() as $property) {
+                        $property->setAccessible(true);
+                        $propName = strtolower($property->getName());
+                        if (strpos($propName, 'url') !== false) {
+                            try {
+                                $value = $property->getValue($checkout);
+                                if (!empty($value) && is_string($value)) {
+                                    $checkoutUrl = $value;
+                                    break;
+                                }
+                            } catch (\Exception $e) {
+                                // Continue
+                            }
+                        }
+                    }
+                }
+                
+                // Last resort: try to convert to array and look for URL
+                if (empty($checkoutUrl)) {
+                    try {
+                        $array = json_decode(json_encode($checkout), true);
+                        $checkoutUrl = $array['url'] ?? $array['checkout']['url'] ?? $array['data']['url'] ?? null;
+                    } catch (\Exception $e) {
+                        // Ignore
+                    }
+                }
+            }
+
+            if (empty($checkoutUrl) || !is_string($checkoutUrl)) {
+                Log::error('Could not extract URL from checkout object', [
+                    'checkout_type' => get_class($checkout ?? 'null'),
+                    'checkout_data' => is_object($checkout) ? json_encode($checkout) : $checkout,
+                ]);
+                throw new \Exception('Checkout session created but could not extract URL. Checkout object type: ' . get_class($checkout ?? new \stdClass()));
+            }
 
             Log::info('Paddle checkout initiated', [
                 'workspace_id' => $workspace->id,
                 'user_id' => $user->id,
                 'plan' => $plan,
                 'paddle_plan_id' => $paddlePlanId,
+                'checkout_url' => $checkoutUrl,
             ]);
 
             return response()->json([
-                'checkout_url' => $checkout,
+                'checkout_url' => $checkoutUrl,
                 'message' => 'Redirecting to checkout...',
             ]);
         } catch (\Exception $e) {
@@ -120,7 +194,10 @@ class BillingController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'Failed to initiate checkout. Please try again.',
+                // Bubble a more useful error in local/testing; keep generic otherwise
+                'message' => app()->environment('local', 'testing')
+                    ? ('Failed to initiate checkout: ' . $e->getMessage())
+                    : 'Failed to initiate checkout. Please try again.',
             ], 500);
         }
     }
