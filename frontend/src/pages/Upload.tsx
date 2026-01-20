@@ -1,26 +1,101 @@
-import React from "react";
-import { ArrowLeft, HelpCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import React, { useMemo } from "react";
+import { HelpCircle, FileText, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import CSVUploadZone from "../components/CSVUploadZone";
 import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "../lib/axiosInstance";
+
+type UploadStatus = "pending" | "processing" | "completed" | "failed";
+
+interface RecentUpload {
+  id: number;
+  original_name: string;
+  status: UploadStatus;
+  processed_rows: number;
+  total_rows: number;
+  failed_rows: number;
+  created_at: string | null;
+  updated_at: string | null;
+  metadata?: Record<string, any>;
+}
+
+interface RecentUploadsResponse {
+  workspace_id: number;
+  uploads: RecentUpload[];
+}
 
 const Upload: React.FC = () => {
   const { addToast } = useUIStore();
   const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
 
-  const handleUploadSuccess = (jobId: string) => {
-    addToast({
-      type: 'success',
-      title: 'Processing Started',
-      message: `Job ${jobId} is processing your CSV`,
-      duration: 7000,
-    });
-
+  const handleUploadSuccess = (uploadId: string | number) => {
+    // The CSVUploadZone component now handles all notifications via status polling
+    // This callback is kept for backwards compatibility
     // Refresh workspace quota display after upload
     fetchWorkspaces().catch(() => {
       // non-blocking
     });
+  };
+
+  const {
+    data: recentUploadsData,
+    isLoading: isRecentUploadsLoading,
+    error: recentUploadsError,
+  } = useQuery<RecentUploadsResponse>({
+    queryKey: ["recent-uploads", currentWorkspace?.id],
+    queryFn: async () => {
+      if (!currentWorkspace) throw new Error("No workspace selected");
+      const { data } = await axiosInstance.get(
+        `/workspaces/${currentWorkspace.id}/recent-uploads`,
+        { params: { limit: 10 } },
+      );
+      return data;
+    },
+    enabled: !!currentWorkspace?.id,
+    refetchInterval: (query) => {
+      const uploads = (query.state.data as RecentUploadsResponse | undefined)?.uploads ?? [];
+      const hasProcessing = uploads.some((u) => u.status === "processing" || u.status === "pending");
+      return hasProcessing ? 3000 : false;
+    },
+    refetchIntervalInBackground: true,
+  });
+
+  const uploads = recentUploadsData?.uploads ?? [];
+  const hasUploads = uploads.length > 0;
+
+  const statusBadge = (status: UploadStatus) => {
+    switch (status) {
+      case "completed":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-success-light text-success border border-success/20">
+            <CheckCircle className="h-3.5 w-3.5" />
+            Completed
+          </span>
+        );
+      case "failed":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-error-light text-error border border-error/20">
+            <AlertCircle className="h-3.5 w-3.5" />
+            Failed
+          </span>
+        );
+      case "processing":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-primary-light text-primary border border-primary/20">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Processing
+          </span>
+        );
+      case "pending":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-bg-secondary text-text-secondary border border-border">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Pending
+          </span>
+        );
+    }
   };
 
   return (
@@ -73,30 +148,87 @@ const Upload: React.FC = () => {
                 AI Processing Quota
               </h3>
               <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                     <span className="text-text-secondary">
+                {currentWorkspace?.quota_summary ? (
+                  <>
+                    {/* Daily Quota */}
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-text-secondary">
+                          Daily Usage
+                        </span>
+                        <span className="font-medium text-text-primary">
+                          {currentWorkspace.quota_summary.daily.used} / {currentWorkspace.quota_summary.daily.limit}
+                        </span>
+                      </div>
+                      <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary rounded-full transition-all"
+                          style={{
+                            width: `${Math.min(currentWorkspace.quota_summary.daily.percentage, 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-text-tertiary mt-1">
+                        {currentWorkspace.quota_summary.daily.remaining} remaining today
+                      </div>
+                    </div>
+                    
+                    {/* Monthly Quota */}
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-text-secondary">
+                          Monthly Usage
+                        </span>
+                        <span className="font-medium text-text-primary">
+                          {currentWorkspace.quota_summary.monthly.used} / {currentWorkspace.quota_summary.monthly.limit}
+                        </span>
+                      </div>
+                      <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary rounded-full transition-all"
+                          style={{
+                            width: `${Math.min(currentWorkspace.quota_summary.monthly.percentage, 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-text-tertiary mt-1">
+                        {currentWorkspace.quota_summary.monthly.remaining} remaining this month
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-text-secondary">
                         Daily Usage
-                     </span>
-                     <span className="font-medium text-text-primary">
-                        {currentWorkspace?.ai_calls_today || 0} / {currentWorkspace?.daily_limit ?? 100}
-                     </span>
+                      </span>
+                      <span className="font-medium text-text-primary">
+                        {currentWorkspace?.ai_calls_today || 0} / {currentWorkspace?.daily_limit ?? '—'}
+                      </span>
+                    </div>
+                    <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(
+                            currentWorkspace?.daily_limit 
+                              ? ((currentWorkspace.ai_calls_today || 0) / currentWorkspace.daily_limit) * 100
+                              : 0,
+                            100,
+                          )}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 bg-bg-secondary rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          ((currentWorkspace?.ai_calls_today || 0) / (currentWorkspace?.daily_limit ?? 100)) * 100,
-                          100,
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
+                )}
                 <p className="text-sm text-text-secondary">
                   Each row uses 1 AI call. Quota resets daily at midnight.
                 </p>
+                {currentWorkspace?.quota_summary && (
+                  <p className="text-xs text-text-tertiary">
+                    Plan: {currentWorkspace.quota_summary.plan_name}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -183,11 +315,72 @@ const Upload: React.FC = () => {
           <h3 className="text-lg font-semibold text-text-primary mb-4">
             Recent Uploads
           </h3>
-          <div className="text-center py-8">
-            <p className="text-text-secondary">
-              No recent uploads. Your upload history will appear here.
-            </p>
-          </div>
+          {isRecentUploadsLoading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : recentUploadsError ? (
+            <div className="py-6 text-sm text-error">
+              Failed to load uploads.
+            </div>
+          ) : !hasUploads ? (
+            <div className="text-center py-8">
+              <p className="text-text-secondary">
+                No recent uploads yet. Upload a CSV to get started.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {uploads.map((u) => {
+                const total = u.total_rows || 0;
+                const processed = u.processed_rows || 0;
+                const progress = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
+                const stage = u.metadata?.stage as string | undefined;
+
+                return (
+                  <div
+                    key={u.id}
+                    className="p-4 border border-border rounded-lg bg-bg-secondary/40"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-text-tertiary shrink-0" />
+                          <p className="font-medium text-text-primary truncate">
+                            {u.original_name}
+                          </p>
+                        </div>
+                        <p className="text-xs text-text-tertiary mt-1">
+                          {u.created_at ? new Date(u.created_at).toLocaleString() : "—"}
+                          {stage ? ` • ${stage}` : ""}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0">
+                        {statusBadge(u.status)}
+                      </div>
+                    </div>
+
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between text-xs text-text-secondary mb-2">
+                        <span>
+                          {processed}/{total || "—"} processed
+                          {u.failed_rows > 0 ? ` • ${u.failed_rows} failed` : ""}
+                        </span>
+                        <span>{total > 0 ? `${progress}%` : ""}</span>
+                      </div>
+                      <div className="h-2 bg-bg-primary rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary rounded-full transition-all"
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

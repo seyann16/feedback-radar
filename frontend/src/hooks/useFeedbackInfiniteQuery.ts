@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Fuse from "fuse.js";
-import axiosInstance from "../lib/axiosInstance.ts";
+import axiosInstance from "../lib/axiosInstance";
 
 export interface FeedbackFilters {
   search?: string;
@@ -14,6 +14,7 @@ interface FeedbackItem {
   id: number;
   text: string;
   sentiment: "positive" | "negative" | "neutral";
+  sentiment_confidence?: number;
   themes: Array<{ id: number; name: string }>;
   csv_upload_id: number;
   workspace_id: number;

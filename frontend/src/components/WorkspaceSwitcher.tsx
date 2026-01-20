@@ -125,9 +125,15 @@ const WorkspaceSwitcher: React.FC = () => {
                           <span className="text-xs px-1.5 py-0.5 rounded bg-bg-secondary text-text-secondary">
                             {workspace.role}
                           </span>
-                          <span className="text-xs text-text-tertiary">
-                            {workspace.ai_calls_today} AI calls today
-                          </span>
+                          {workspace.quota_summary ? (
+                            <span className="text-xs text-text-tertiary">
+                              {workspace.quota_summary.daily.used}/{workspace.quota_summary.daily.limit} daily
+                            </span>
+                          ) : (
+                            <span className="text-xs text-text-tertiary">
+                              {workspace.ai_calls_today} AI calls today
+                            </span>
+                          )}
                         </div>
                       </div>
                       {workspace.id === currentWorkspace?.id && (

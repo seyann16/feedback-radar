@@ -32,6 +32,8 @@ import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import { useUIStore } from "../stores/useUIStore";
 import axiosInstance from "../lib/axiosInstance";
 import { format, subDays } from "date-fns";
+import { downloadFile } from "../lib/download";
+import SectionErrorBoundary from "../components/SectionErrorBoundary";
 
 interface AnalyticsData {
   volume_trends: Array<{
@@ -117,12 +119,27 @@ const Analytics: React.FC = () => {
   });
 
   const handleExport = () => {
-    addToast({
-      type: "info",
-      title: "Export Analytics",
-      message: "Export feature coming soon",
-      duration: 3000,
-    });
+    if (!currentWorkspace) return;
+    downloadFile(
+      `/workspaces/${currentWorkspace.id}/export/analytics.csv?days=${days}&interval=${interval}`,
+      `analytics-${currentWorkspace.id}-${days}d-${interval}.csv`,
+    )
+      .then(() => {
+        addToast({
+          type: "success",
+          title: "Export started",
+          message: "Analytics CSV download should begin shortly.",
+          duration: 3000,
+        });
+      })
+      .catch((err: any) => {
+        addToast({
+          type: "error",
+          title: "Export failed",
+          message: err.response?.data?.message || "Could not export analytics.",
+          duration: 5000,
+        });
+      });
   };
 
   if (isLoading) {
@@ -160,7 +177,8 @@ const Analytics: React.FC = () => {
   const analyticsData = data?.data;
 
   return (
-    <div className="min-h-screen bg-bg-primary pb-20 md:pb-0">
+    <SectionErrorBoundary sectionName="Analytics">
+      <div className="min-h-screen bg-bg-primary pb-20 md:pb-0">
       <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
         {/* Header */}
         <div className="mb-6 md:mb-8">
@@ -548,6 +566,7 @@ const Analytics: React.FC = () => {
         )}
       </div>
     </div>
+    </SectionErrorBoundary>
   );
 };
 

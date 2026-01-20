@@ -4,6 +4,8 @@ import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import axiosInstance from "../lib/axiosInstance";
 import DashboardLayout, { DashboardSummaryStats } from "../components/dashboard/DashboardLayout";
+import { downloadFile } from "../lib/download";
+import { errorLogger } from "../lib/errorLogger";
 
 // Define the shape of the API response from DashboardController@summary
 interface SummaryApiResponse {
@@ -73,7 +75,7 @@ const Dashboard: React.FC = () => {
       });
     },
     onError: (err) => {
-      console.error(err);
+      errorLogger.error('Dashboard cache refresh failed', err);
       addToast({
         type: "error",
         title: "Refresh Failed",
@@ -84,11 +86,24 @@ const Dashboard: React.FC = () => {
   });
 
   const handleExport = () => {
-    addToast({
-      type: "info",
-      title: "Coming Soon",
-      message: "Export feature in development.",
-    });
+    if (!currentWorkspace) return;
+    downloadFile(`/workspaces/${currentWorkspace.id}/export/workspace.zip`, `workspace-export-${currentWorkspace.id}.zip`)
+      .then(() => {
+        addToast({
+          type: "success",
+          title: "Export started",
+          message: "Your workspace export download should begin shortly.",
+          duration: 3000,
+        });
+      })
+      .catch((err: any) => {
+        addToast({
+          type: "error",
+          title: "Export failed",
+          message: err.response?.data?.message || "Could not export workspace.",
+          duration: 5000,
+        });
+      });
   };
 
   // 3. Loading/Error States

@@ -28,7 +28,26 @@ const Login: React.FC = () => {
 
     try {
       const response = await axiosInstance.post('/login', data);
+      
+      // Validate response structure
+      if (!response.data) {
+        throw new Error('Invalid response from server');
+      }
+
       const { token, user, workspaces, current_workspace } = response.data;
+
+      // Validate required fields
+      if (!token) {
+        throw new Error('No authentication token received');
+      }
+
+      if (!user) {
+        throw new Error('No user data received');
+      }
+
+      if (!workspaces || !Array.isArray(workspaces)) {
+        throw new Error('Invalid workspaces data received');
+      }
 
       // Update auth store
       login(token, user, workspaces);
@@ -38,19 +57,58 @@ const Login: React.FC = () => {
       addToast({
         type: 'success',
         title: 'Welcome back!',
-        message: `You're now logged in to ${current_workspace?.name || 'your workspace'}`,
+        message: `You're now logged in to ${current_workspace?.name || workspaces[0]?.name || 'your workspace'}`,
         duration: 5000,
       });
       
       // Navigate to intended destination or dashboard
       navigate(from, { replace: true });
     } catch (err: any) {
-      if (err.response?.status === 422) {
+      console.error('Login error:', err);
+      console.error('Error details:', {
+        message: err.message,
+        response: err.response,
+        status: err.response?.status,
+        data: err.response?.data,
+        stack: err.stack,
+      });
+      
+      // Handle network errors
+      if (!err.response) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          setError('Request timed out. Please try again.');
+        } else if (err.message?.includes('Network Error') || err.message?.includes('Failed to fetch')) {
+          setError('Network error. Please check your connection and try again.');
+        } else {
+          setError(err.message || 'Network error. Please check your connection and try again.');
+        }
+        return;
+      }
+
+      // Handle specific HTTP status codes
+      const status = err.response?.status;
+      const errorData = err.response?.data;
+
+      if (status === 422) {
+        const validationErrors = errorData?.errors;
+        if (validationErrors) {
+          const firstError = Object.values(validationErrors)[0];
+          setError(Array.isArray(firstError) ? firstError[0] : String(firstError));
+        } else {
+          setError(errorData?.message || 'Invalid email or password');
+        }
+      } else if (status === 401) {
         setError('Invalid email or password');
-      } else if (err.response?.data?.message) {
-        setError(err.response.data.message);
+      } else if (status === 429) {
+        setError('Too many login attempts. Please try again later.');
+      } else if (status >= 500) {
+        setError('Server error. Please try again later.');
+      } else if (errorData?.message) {
+        setError(errorData.message);
+      } else if (err.message) {
+        setError(err.message);
       } else {
-        setError('An error occurred. Please try again.');
+        setError(`An error occurred (${status || 'unknown'}). Please try again.`);
       }
     } finally {
       setIsLoading(false);

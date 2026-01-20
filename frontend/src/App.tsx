@@ -20,6 +20,7 @@ import MainLayout from "./components/MainLayout";
 import Feedback from "./pages/Feedback";
 import Settings from "./pages/Settings";
 import Analytics from "./pages/Analytics";
+import Notifications from "./pages/Notifications";
 import {
   AccessibilityToolbar,
   SkipNavigation,
@@ -33,13 +34,14 @@ const queryClient = new QueryClient({
       gcTime: 10 * 60 * 1000, // 10 minutes
       refetchOnWindowFocus: true,
       retry: (failureCount, error: any) => {
-        true; // No retries for 401/403 errors
+        // No retries for 401/403 errors (authentication/authorization failures)
         if (
           error?.response?.status === 401 ||
           error?.response?.status === 403
         ) {
           return false;
         }
+        // Retry up to 3 times for other errors
         return failureCount < 3;
       },
     },
@@ -91,6 +93,7 @@ const App: React.FC = () => {
               <Route path="/upload" element={<Upload />} />
               <Route path="/feedback" element={<Feedback />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/notifications" element={<Notifications />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Route>
 

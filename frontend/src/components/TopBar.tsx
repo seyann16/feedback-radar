@@ -1,16 +1,30 @@
-import React, { useState } from "react";
-import { Menu, Bell, Search, User, LogOut } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Menu, Bell, User, LogOut } from "lucide-react";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from '../stores/useWorkspaceStore';
 import { ThemeToggleCompact } from "./ThemeToggle";
 import WorkspaceSwitcher from './WorkspaceSwitcher';
+import axiosInstance from "../lib/axiosInstance";
+import { useNotifications, useUnreadNotificationCount } from "../hooks/useNotifications";
+import { useQueryClient } from "@tanstack/react-query";
+import { errorLogger } from "../lib/errorLogger";
 
 const TopBar: React.FC = () => {
   const { user, logout } = useAuthStore();
   const { toggleSidebar } = useUIStore();
   const { currentWorkspace } = useWorkspaceStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: unreadData } = useUnreadNotificationCount(true);
+  const unreadCount = unreadData?.unread_count ?? 0;
+  const { data: notificationsData } = useNotifications(10, showNotifications);
+  const notifications = useMemo(() => {
+    const items = notificationsData?.data ?? [];
+    return Array.isArray(items) ? items : [];
+  }, [notificationsData]);
 
   const handleLogout = async () => {
     try {
@@ -57,13 +71,88 @@ const TopBar: React.FC = () => {
             <ThemeToggleCompact />
 
             {/* Notifications */}
-            <button
-              className="flex items-center justify-center p-2 rounded-md text-text-secondary hover:bg-bg-secondary hover:text-text-primary relative transition-colors"
-              aria-label="View notifications"
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-error rounded-full border border-surface"></span>
-            </button>
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications((v) => !v)}
+                className="flex items-center justify-center p-2 rounded-md text-text-secondary hover:bg-bg-secondary hover:text-text-primary relative transition-colors"
+                aria-label="View notifications"
+                aria-expanded={showNotifications}
+              >
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-error text-white text-[10px] rounded-full flex items-center justify-center border border-surface">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowNotifications(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-2 w-96 max-w-[90vw] rounded-lg shadow-md bg-surface border border-border z-50">
+                    <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                      <p className="text-sm font-semibold text-text-primary">Notifications</p>
+                      <button
+                        onClick={async () => {
+                          await axiosInstance.post("/notifications/read-all");
+                          queryClient.invalidateQueries({ queryKey: ["notifications-unread-count"] });
+                          queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                        }}
+                        className="text-xs text-primary hover:text-primary-hover"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
+
+                    <div className="max-h-96 overflow-auto">
+                      {notifications.length === 0 ? (
+                        <div className="p-4 text-sm text-text-secondary">No notifications yet.</div>
+                      ) : (
+                        notifications.map((n: any) => (
+                          <button
+                            key={n.id}
+                            onClick={async () => {
+                              if (!n.read_at) {
+                                await axiosInstance.post(`/notifications/${n.id}/read`);
+                                queryClient.invalidateQueries({ queryKey: ["notifications-unread-count"] });
+                                queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                              }
+                            }}
+                            className={`w-full text-left px-4 py-3 border-b border-border hover:bg-bg-secondary transition-colors ${
+                              n.read_at ? "" : "bg-primary-light/30"
+                            }`}
+                          >
+                            <p className="text-sm font-medium text-text-primary">
+                              {n.data?.title || "Notification"}
+                            </p>
+                            {n.data?.message && (
+                              <p className="text-xs text-text-secondary mt-1">{n.data.message}</p>
+                            )}
+                            <p className="text-[11px] text-text-tertiary mt-2">
+                              {n.created_at ? new Date(n.created_at).toLocaleString() : ""}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="px-4 py-3">
+                      <a
+                        href="/notifications"
+                        className="text-sm text-primary hover:text-primary-hover"
+                        onClick={() => setShowNotifications(false)}
+                      >
+                        View all
+                      </a>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
 
             {/* User Menu */}
             <div className="relative">

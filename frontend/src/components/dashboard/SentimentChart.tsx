@@ -71,7 +71,6 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
 
       const { data } = await axiosInstance.get<{ data: SentimentDataPoint[] }>(
         "dashboard/sentiment-trend",
-        {},
         {
           params: {
             workspace_id: workspaceId,
@@ -232,10 +231,17 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
   }
 
   if (error) {
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : (error as any)?.response?.data?.message || "Failed to load sentiment data";
+    
     return (
       <div className="bg-surface border border-border rounded-lg p-6 md:p-8 text-center">
-        <p className="text-error font-medium mb-6">
+        <p className="text-error font-medium mb-2">
           Failed to load sentiment data
+        </p>
+        <p className="text-text-secondary text-sm mb-6">
+          {errorMessage}
         </p>
         <button
           onClick={() => refetch()}
@@ -244,6 +250,20 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
           <RefreshCw className="w-4 h-4" />
           Retry
         </button>
+      </div>
+    );
+  }
+
+  // Handle empty data gracefully
+  if (!trendData || trendData.length === 0) {
+    return (
+      <div className="bg-surface border border-border rounded-lg p-6 md:p-8 text-center">
+        <p className="text-text-secondary font-medium mb-6">
+          No sentiment data available yet
+        </p>
+        <p className="text-text-tertiary text-sm">
+          Upload a CSV file to start analyzing feedback sentiment.
+        </p>
       </div>
     );
   }

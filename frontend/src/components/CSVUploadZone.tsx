@@ -1,10 +1,13 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, FileText, X, Check, AlertCircle } from "lucide-react";
 import Papa from "papaparse";
+import { useQueryClient } from "@tanstack/react-query";
 import { useUIStore } from "../stores/useUIStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import axiosInstance from "../lib/axiosInstance";
+import { useCsvUploadStatus } from "../hooks/useCsvUploadStatus";
+import { validateCsvFile } from "../lib/validation";
 
 interface CSVPreview {
   headers: string[];
@@ -24,27 +27,124 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   compact = false,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
+  // isUploading = the HTTP upload request in-flight
   const [isUploading, setIsUploading] = useState(false);
+  // isProcessing = backend job is running; drives polling + UI state
+  const [isProcessing, setIsProcessing] = useState(false);
   const [preview, setPreview] = useState<CSVPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [csvUploadId, setCsvUploadId] = useState<number | null>(null);
+  const [lastNotifiedStage, setLastNotifiedStage] = useState<string | null>(null);
 
   const { addToast } = useUIStore();
   const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
+  const queryClient = useQueryClient();
+
+  // Poll for upload status when csvUploadId is set
+  const { status: uploadStatus } = useCsvUploadStatus({
+    csvUploadId,
+    enabled: !!csvUploadId && isProcessing,
+    pollInterval: 2000,
+    onStatusChange: (status) => {
+      // Handle status change notifications
+      const stage = status.stage;
+      
+      // Only notify if stage changed
+      if (stage !== lastNotifiedStage) {
+        setLastNotifiedStage(stage);
+        
+        switch (stage) {
+          case 'parsing':
+            addToast({
+              type: "info",
+              title: "Parsing CSV",
+              message: `Reading ${status.total_rows} rows from your CSV file...`,
+              duration: 3000,
+            });
+            break;
+          case 'parsing_complete':
+            addToast({
+              type: "success",
+              title: "CSV Parsed",
+              message: `Successfully parsed ${status.total_rows} rows. Starting sentiment analysis...`,
+              duration: 4000,
+            });
+            break;
+          case 'analyzing_sentiment':
+            addToast({
+              type: "info",
+              title: "Analyzing Sentiment",
+              message: `Processing ${status.processed_rows}/${status.total_rows} feedback items...`,
+              duration: 3000,
+            });
+            break;
+          case 'extracting_themes':
+            addToast({
+              type: "info",
+              title: "Extracting Themes",
+              message: "Identifying common themes and patterns in your feedback...",
+              duration: 4000,
+            });
+            break;
+          case 'completed':
+            // Invalidate all dashboard queries to refresh data automatically
+            queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+            queryClient.invalidateQueries({ queryKey: ["dashboard-themes"] });
+            queryClient.invalidateQueries({ queryKey: ["sentiment-trend"] });
+            // Refresh feedback list pages too (no manual refresh)
+            queryClient.invalidateQueries({ queryKey: ["feedback"] });
+            
+            addToast({
+              type: "success",
+              title: "Processing Complete!",
+              message: `Successfully processed ${status.processed_rows} feedback items. Dashboard data has been refreshed automatically. ${status.failed_rows > 0 ? `${status.failed_rows} items failed.` : ''}`,
+              duration: 6000,
+            });
+            setIsProcessing(false);
+            setCsvUploadId(null);
+            setLastNotifiedStage(null);
+            fetchWorkspaces().catch(() => {
+              // non-blocking
+            });
+            break;
+          case 'failed':
+            addToast({
+              type: "error",
+              title: "Processing Failed",
+              message: status.metadata?.error || "An error occurred while processing your CSV file.",
+              duration: 7000,
+            });
+            setIsProcessing(false);
+            setCsvUploadId(null);
+            setLastNotifiedStage(null);
+            break;
+        }
+      }
+
+      // Show progress updates for processing stages (only at major milestones)
+      if (status.status === 'processing' && status.total_rows > 0 && status.stage === 'analyzing_sentiment') {
+        const progress = Math.floor(status.progress);
+        // Notify at 25%, 50%, 75% milestones (only once per milestone)
+        const milestones = [25, 50, 75];
+        const currentMilestone = milestones.find(m => progress >= m && (progress - status.progress) < 1);
+        
+        if (currentMilestone && lastNotifiedStage !== `progress_${currentMilestone}`) {
+          setLastNotifiedStage(`progress_${currentMilestone}`);
+          addToast({
+            type: "info",
+            title: "Processing Progress",
+            message: `${currentMilestone}% complete (${status.processed_rows}/${status.total_rows} rows processed)`,
+            duration: 3000,
+          });
+        }
+      }
+    },
+  });
 
   const validateCSV = (file: File): string | null => {
-    // Validate file type
-    if (!["text/csv", "application/vnd.ms-excel"].includes(file.type)) {
-      return "File must be a CSV";
-    }
-
-    // Validate file size (5MB max)
-    const maxSize = 5 * 1024 * 1024; // 5MB in Bytes
-    if (file.size > maxSize) {
-      return "File size must be less than 5MB";
-    }
-
-    return null;
+    const validation = validateCsvFile(file);
+    return validation.isValid ? null : validation.error || "Invalid CSV file";
   };
 
   const parseCSV = (
@@ -118,7 +218,47 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const handleUpload = async () => {
     if (!preview || !currentWorkspace || !selectedFile) return;
 
+    // Smart quota check: Warn user if they don't have enough quota
+    if (currentWorkspace.quota_summary) {
+      const requiredQuota = preview.rowCount;
+      const dailyRemaining = currentWorkspace.quota_summary.daily.remaining;
+      const monthlyRemaining = currentWorkspace.quota_summary.monthly.remaining;
+      const availableQuota = Math.min(dailyRemaining, monthlyRemaining);
+
+      if (requiredQuota > availableQuota) {
+        const quotaType = dailyRemaining < monthlyRemaining ? 'daily' : 'monthly';
+        const limit = quotaType === 'daily' 
+          ? currentWorkspace.quota_summary.daily.limit 
+          : currentWorkspace.quota_summary.monthly.limit;
+        const used = quotaType === 'daily'
+          ? currentWorkspace.quota_summary.daily.used
+          : currentWorkspace.quota_summary.monthly.used;
+
+        setError(
+          `Insufficient ${quotaType} quota. You need ${requiredQuota} AI calls but only have ${availableQuota} remaining (${used}/${limit} used). Please upgrade your plan or wait for quota reset.`
+        );
+        addToast({
+          type: "warning",
+          title: "Quota Insufficient",
+          message: `You need ${requiredQuota} AI calls but only have ${availableQuota} remaining. Consider upgrading your plan.`,
+          duration: 7000,
+        });
+        return;
+      }
+
+      // Warn if approaching limit (80% or more)
+      if (requiredQuota > availableQuota * 0.2) {
+        addToast({
+          type: "info",
+          title: "Quota Warning",
+          message: `This upload will use ${requiredQuota} AI calls. You'll have ${availableQuota - requiredQuota} remaining after this upload.`,
+          duration: 5000,
+        });
+      }
+    }
+
     setIsUploading(true);
+    setIsProcessing(false);
     setError(null);
 
     const formData = new FormData();
@@ -129,21 +269,34 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         // Note: Do not set Content-Type manually - axios sets it automatically with boundary for FormData
       );
 
-      const jobId = response.data.job_id;
+      const uploadId = response.data.csv_upload_id;
 
-      addToast({
-        type: "success",
-        title: "CSV Upload Started",
-        message: `Processing ${preview.rowCount} rows in background`,
-        duration: 5000,
-      });
+      if (uploadId) {
+        setCsvUploadId(uploadId);
+        setIsProcessing(true);
+        
+        addToast({
+          type: "success",
+          title: "CSV Uploaded Successfully",
+          message: `File uploaded. Processing ${preview.rowCount} rows...`,
+          duration: 4000,
+        });
+      } else {
+        // Fallback for backwards compatibility
+        const jobId = response.data.job_id;
+        addToast({
+          type: "success",
+          title: "CSV Upload Started",
+          message: `Processing ${preview.rowCount} rows in background`,
+          duration: 5000,
+        });
+        onUploadSuccess?.(jobId);
+      }
 
       // Refresh workspace quota numbers (ai_calls_today / daily_limit)
       fetchWorkspaces().catch(() => {
         // non-blocking
       });
-
-      onUploadSuccess?.(jobId);
 
       // Reset preview
       setPreview(null);
@@ -168,6 +321,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         message: errorMessage,
         duration: 5000,
       });
+      setIsProcessing(false);
     } finally {
       setIsUploading(false);
     }
@@ -362,9 +516,45 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
           {/* Preview Footer */}
           <div className="px-6 py-4 bg-bg-secondary border-t border-border">
+            {/* Processing Status */}
+            {isProcessing && uploadStatus && (
+              <div className="mb-4 space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-text-secondary">
+                    {uploadStatus.stage === 'parsing' && 'Parsing CSV file...'}
+                    {uploadStatus.stage === 'parsing_complete' && 'CSV parsed, starting analysis...'}
+                    {uploadStatus.stage === 'analyzing_sentiment' && 'Analyzing sentiment...'}
+                    {uploadStatus.stage === 'extracting_themes' && 'Extracting themes...'}
+                    {uploadStatus.stage === 'completed' && 'Processing complete!'}
+                    {uploadStatus.stage === 'failed' && 'Processing failed'}
+                    {!uploadStatus.stage && 'Processing...'}
+                  </span>
+                  <span className="font-medium text-text-primary">
+                    {uploadStatus.progress.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="h-2 bg-bg-primary rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-300"
+                    style={{ width: `${uploadStatus.progress}%` }}
+                  />
+                </div>
+                {uploadStatus.total_rows > 0 && (
+                  <div className="text-xs text-text-tertiary">
+                    {uploadStatus.processed_rows} / {uploadStatus.total_rows} rows processed
+                    {uploadStatus.failed_rows > 0 && ` • ${uploadStatus.failed_rows} failed`}
+                  </div>
+                )}
+              </div>
+            )}
+            
             <div className="flex items-center justify-between">
               <div className="text-sm text-text-secondary">
-                Showing first 5 rows of {preview.rowCount}
+                {isProcessing && uploadStatus ? (
+                  <span>Processing your CSV file...</span>
+                ) : (
+                  <span>Showing first 5 rows of {preview.rowCount}</span>
+                )}
               </div>
               <div className="flex gap-3">
                 <button
@@ -376,13 +566,13 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
                 </button>
                 <button
                   onClick={handleUpload}
-                  disabled={isUploading || !currentWorkspace}
+                  disabled={isUploading || isProcessing || !currentWorkspace}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
-                  {isUploading ? (
+                  {isUploading || isProcessing ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Uploading...
+                      {uploadStatus?.status === 'completed' ? 'Complete' : 'Processing...'}
                     </>
                   ) : (
                     <>

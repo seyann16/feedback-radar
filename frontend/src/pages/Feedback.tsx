@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import { useUIStore } from "../stores/useUIStore";
 import { useFeedbackInfiniteQuery, FeedbackFilters } from "../hooks/useFeedbackInfiniteQuery";
 import FeedbackSearch from "../components/feedback/FeedbackSearch";
 import VirtualizedFeedbackList from "../components/feedback/VirtualizedFeedbackList";
-import { MessageSquare, AlertCircle, Layers } from "lucide-react";
+import AnalysisDetails from "../components/feedback/AnalysisDetails";
+import { MessageSquare, AlertCircle, Layers, Loader2 } from "lucide-react";
 
 const Feedback = () => {
   const currentWorkspace = useWorkspaceStore((state) => state.currentWorkspace);
@@ -20,13 +21,21 @@ const Feedback = () => {
 
   const {
     allFeedbackItems,
-    error: apiError
+    error: apiError,
+    isLoading,
+    isFetchingNextPage,
   } = useFeedbackInfiniteQuery({
     workspaceId: currentWorkspace?.id || 0,
     filters,
     pageSize: 50,
     enabled: !!currentWorkspace
   });
+
+  // Find selected item from all feedback items
+  const selectedItem = useMemo(() => {
+    if (!selectedItemId) return null;
+    return allFeedbackItems.find((item) => item.id === selectedItemId) || null;
+  }, [selectedItemId, allFeedbackItems]);
 
   useEffect(() => {
     if (apiError) {
@@ -99,36 +108,10 @@ const Feedback = () => {
         </div>
 
         <div className={`lg:col-span-4 lg:block ${selectedItemId ? 'block fixed inset-0 z-50 bg-surface lg:static lg:bg-transparent' : 'hidden'}`}>
-           {selectedItemId ? (
-             <div className="h-full bg-surface border border-border rounded-lg p-6 md:p-8 flex flex-col">
-               <div className="flex justify-between items-start mb-6">
-                 <h2 className="text-lg font-bold text-text-primary">Analysis Details</h2>
-                 <button
-                   onClick={() => setSelectedItemId(undefined)}
-                   className="lg:hidden p-2 bg-bg-secondary rounded-md hover:bg-bg-tertiary transition-colors"
-                 >
-                   ✕
-                 </button>
-               </div>
-
-               <div className="flex-1 flex flex-col items-center justify-center text-text-tertiary rounded-lg bg-bg-secondary p-8 text-center">
-                 <AlertCircle className="w-8 h-8 mb-2 text-text-tertiary opacity-50" />
-                 <p className="text-sm text-text-secondary">
-                   Selected Feedback ID: <span className="font-mono text-text-primary">{selectedItemId}</span>
-                 </p>
-                 <p className="text-xs text-text-tertiary mt-2">
-                   (AI Analysis Panel would go here)
-                 </p>
-               </div>
-             </div>
-           ) : (
-             <div className="h-full flex items-center justify-center text-text-tertiary rounded-lg bg-bg-secondary border border-border">
-               <div className="text-center">
-                 <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                 <p className="text-text-secondary">Select feedback to analyze</p>
-               </div>
-             </div>
-           )}
+          <AnalysisDetails
+            item={selectedItem}
+            onClose={() => setSelectedItemId(undefined)}
+          />
         </div>
 
       </main>

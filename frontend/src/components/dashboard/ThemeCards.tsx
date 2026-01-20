@@ -197,15 +197,34 @@ const ThemeCards: React.FC<ThemeCardsProps> = ({
   }
 
   if (error) {
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : (error as any)?.response?.data?.message || "Failed to load themes";
+    
     return (
       <div className="bg-error-light border border-border rounded-lg p-6 md:p-8 text-center">
-        <p className="text-error font-medium">Failed to load themes</p>
+        <p className="text-error font-medium mb-2">Failed to load themes</p>
+        <p className="text-text-secondary text-sm mb-4">
+          {errorMessage}
+        </p>
         <button
           onClick={() => refetch()}
-          className="mt-4 px-4 py-2 bg-error text-white rounded-lg hover:bg-error-dark transition-colors"
+          className="px-4 py-2 bg-error text-white rounded-lg hover:bg-error-dark transition-colors"
         >
           Retry
         </button>
+      </div>
+    );
+  }
+
+  // Handle empty themes gracefully
+  if (!themes || themes.length === 0) {
+    return (
+      <div className="bg-surface border border-border rounded-lg p-6 md:p-8 text-center">
+        <p className="text-text-secondary font-medium mb-2">No themes found</p>
+        <p className="text-text-tertiary text-sm">
+          Themes will appear here after processing your feedback. Upload a CSV file to get started.
+        </p>
       </div>
     );
   }

@@ -21,6 +21,8 @@ interface AuthState {
   login: (token: string, user: User, workspaces: Workspace[]) => void;
   logout: () => void;
   setToken: (token: string) => void;
+  addWorkspace: (workspace: Workspace) => void;
+  updateWorkspaces: (workspaces: Workspace[]) => void;
 
   // API actions
   checkAuth: () => Promise<boolean>;
@@ -37,19 +39,42 @@ export const useAuthStore = create(subscribeWithSelector(persist<AuthState, [], 
 
     // Login action
     login: (token, user, workspaces) => {
-      set({
-        token,
-        user,
-        workspaces,
-        currentWorkspace: workspaces[0] || null, // Default to first workspace
-      });
+      try {
+        set({
+          token,
+          user,
+          workspaces,
+          currentWorkspace: workspaces[0] || null, // Default to first workspace
+        });
 
-      // Initialize workspace store
-      const workspaceStore = useWorkspaceStore.getState();
-      workspaceStore.setWorkspaces(workspaces);
+        // Set Sentry user context if available
+        if (typeof window !== 'undefined' && (window as any).Sentry) {
+          try {
+            (window as any).Sentry.setUser({
+              id: user.id.toString(),
+              email: user.email,
+              username: user.name,
+            });
+          } catch (sentryError) {
+            console.warn('Failed to set Sentry user:', sentryError);
+          }
+        }
 
-      if (workspaces.length > 0) {
-        workspaceStore.setCurrentWorkspace(workspaces[0]);
+        // Initialize workspace store
+        try {
+          const workspaceStore = useWorkspaceStore.getState();
+          workspaceStore.setWorkspaces(workspaces);
+
+          if (workspaces.length > 0) {
+            workspaceStore.setCurrentWorkspace(workspaces[0]);
+          }
+        } catch (workspaceError) {
+          console.error('Failed to initialize workspace store:', workspaceError);
+          // Don't throw - login should still succeed even if workspace init fails
+        }
+      } catch (error) {
+        console.error('Login action failed:', error);
+        throw error; // Re-throw to let caller handle
       }
     },
 
@@ -74,6 +99,18 @@ export const useAuthStore = create(subscribeWithSelector(persist<AuthState, [], 
     setToken: (token) => {
       set({ token });
       axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    },
+
+    // Add a workspace to the list
+    addWorkspace: (workspace) => {
+      set((state) => ({
+        workspaces: [...state.workspaces, workspace],
+      }));
+    },
+
+    // Update workspaces list
+    updateWorkspaces: (workspaces) => {
+      set({ workspaces });
     },
 
     // Check authentication status

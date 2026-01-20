@@ -3,6 +3,23 @@ import { persist } from "zustand/middleware";
 import axiosInstance from '../lib/axiosInstance';
 import { useAuthStore } from "./useAuthStore";
 
+export interface QuotaSummary {
+  plan_name: string;
+  plan_type: string;
+  monthly: {
+    used: number;
+    limit: number;
+    remaining: number;
+    percentage: number;
+  };
+  daily: {
+    used: number;
+    limit: number;
+    remaining: number;
+    percentage: number;
+  };
+}
+
 export interface Workspace {
   id: number;
   name: string;
@@ -10,6 +27,8 @@ export interface Workspace {
   ai_calls_today: number;
   daily_limit?: number;
   daily_remaining?: number;
+  quota_summary?: QuotaSummary;
+  plan_type?: string;
   settings?: Record<string, any>;
 }
 

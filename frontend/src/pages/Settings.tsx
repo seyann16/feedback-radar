@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -17,10 +17,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { useUIStore } from "../stores/useUIStore";
-import ThemeToggle from "../components/ThemeToggle";
+import { ThemeToggleCompact } from "../components/ThemeToggle";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import axiosInstance from "../lib/axiosInstance";
+import { downloadFile } from "../lib/download";
 
 interface BillingInfo {
   current_plan: string;
@@ -59,10 +60,18 @@ interface BillingInfo {
 const Settings: React.FC = () => {
   const { darkMode, addToast } = useUIStore();
   const { user } = useAuthStore();
-  const { currentWorkspace } = useWorkspaceStore();
-  const [notifications, setNotifications] = useState(true);
-  const [autoUpdates, setAutoUpdates] = useState(true);
+  const { currentWorkspace, fetchWorkspaces, updateWorkspace } = useWorkspaceStore();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const workspaceSettings = useMemo(() => currentWorkspace?.settings ?? {}, [currentWorkspace]);
+
+  const [notifications, setNotifications] = useState<boolean>(true);
+  const [autoUpdates, setAutoUpdates] = useState<boolean>(true);
+  const [profileName, setProfileName] = useState<string>(user?.name ?? "");
+  const [profileEmail, setProfileEmail] = useState<string>(user?.email ?? "");
+  const [currentPassword, setCurrentPassword] = useState<string>("");
+  const [newPassword, setNewPassword] = useState<string>("");
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState<string>("");
 
   useEffect(() => {
     if (searchParams.get('checkout') === 'success') {
@@ -75,6 +84,16 @@ const Settings: React.FC = () => {
       setSearchParams({});
     }
   }, [searchParams, addToast, setSearchParams]);
+
+  useEffect(() => {
+    setNotifications(Boolean(workspaceSettings.notifications ?? true));
+    setAutoUpdates(Boolean(workspaceSettings.auto_updates ?? true));
+  }, [workspaceSettings]);
+
+  useEffect(() => {
+    setProfileName(user?.name ?? "");
+    setProfileEmail(user?.email ?? "");
+  }, [user]);
 
   const { data: billingInfo, isLoading: billingLoading, refetch: refetchBilling } = useQuery<BillingInfo>({
     queryKey: ['billing', currentWorkspace?.id],
@@ -142,22 +161,121 @@ const Settings: React.FC = () => {
     }
   };
 
+  const saveWorkspaceSettingsMutation = useMutation({
+    mutationFn: async () => {
+      if (!currentWorkspace) throw new Error("No workspace selected");
+      const response = await axiosInstance.put(`/workspaces/${currentWorkspace.id}`, {
+        settings: {
+          notifications,
+          auto_updates: autoUpdates,
+        },
+      });
+      return response.data;
+    },
+    onSuccess: async () => {
+      // Refresh workspace store so other pages see updated settings/quota
+      await fetchWorkspaces();
+      addToast({
+        type: "success",
+        title: "Settings saved",
+        message: "Workspace preferences updated.",
+        duration: 3000,
+      });
+    },
+    onError: (error: any) => {
+      addToast({
+        type: "error",
+        title: "Save failed",
+        message: error.response?.data?.message || "Could not save workspace settings.",
+        duration: 5000,
+      });
+    },
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async () => {
+      const response = await axiosInstance.put("/user/profile", {
+        name: profileName,
+        email: profileEmail,
+      });
+      return response.data;
+    },
+    onSuccess: async () => {
+      // Update auth store user via checkAuth flow
+      await useAuthStore.getState().checkAuth();
+      addToast({
+        type: "success",
+        title: "Profile updated",
+        message: "Your name/email have been updated.",
+        duration: 3000,
+      });
+    },
+    onError: (error: any) => {
+      addToast({
+        type: "error",
+        title: "Update failed",
+        message: error.response?.data?.message || "Could not update profile.",
+        duration: 5000,
+      });
+    },
+  });
+
+  const updatePasswordMutation = useMutation({
+    mutationFn: async () => {
+      const response = await axiosInstance.put("/user/password", {
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: newPasswordConfirm,
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      setCurrentPassword("");
+      setNewPassword("");
+      setNewPasswordConfirm("");
+      addToast({
+        type: "success",
+        title: "Password updated",
+        message: "Your password has been changed.",
+        duration: 3000,
+      });
+    },
+    onError: (error: any) => {
+      addToast({
+        type: "error",
+        title: "Update failed",
+        message: error.response?.data?.message || "Could not update password.",
+        duration: 5000,
+      });
+    },
+  });
+
   const handleSave = () => {
-    addToast({
-      type: "success",
-      title: "Settings saved",
-      message: "Your preferences have been updated",
-      duration: 3000,
-    });
+    saveWorkspaceSettingsMutation.mutate();
   };
 
   const handleExportData = () => {
-    addToast({
-      type: "info",
-      title: "Export data",
-      message: "Data export feature coming soon",
-      duration: 3000,
-    });
+    if (!currentWorkspace) return;
+    downloadFile(
+      `/workspaces/${currentWorkspace.id}/export/workspace.zip`,
+      `workspace-export-${currentWorkspace.id}.zip`,
+    )
+      .then(() => {
+        addToast({
+          type: "success",
+          title: "Export started",
+          message: "Your workspace export download should begin shortly.",
+          duration: 3000,
+        });
+      })
+      .catch((err: any) => {
+        addToast({
+          type: "error",
+          title: "Export failed",
+          message: err.response?.data?.message || "Could not export workspace.",
+          duration: 5000,
+        });
+      });
   };
 
   const handleDeleteAccount = () => {
@@ -175,16 +293,9 @@ const Settings: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-bg-primary pb-20 md:pb-0">
-      <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8">
+      <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-6 md:mb-8">
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary mb-4 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Dashboard
-          </Link>
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-text-primary">
@@ -219,7 +330,8 @@ const Settings: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    defaultValue={user?.name}
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
                     className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
@@ -230,9 +342,54 @@ const Settings: React.FC = () => {
                   </label>
                   <input
                     type="email"
-                    defaultValue={user?.email}
+                    value={profileEmail}
+                    onChange={(e) => setProfileEmail(e.target.value)}
                     className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={() => updateProfileMutation.mutate()}
+                    disabled={updateProfileMutation.isPending}
+                    className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
+                  </button>
+                </div>
+
+                <div className="pt-4 border-t border-border">
+                  <h3 className="font-medium text-text-primary mb-3">Change Password</h3>
+                  <div className="space-y-3">
+                    <input
+                      type="password"
+                      placeholder="Current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    <input
+                      type="password"
+                      placeholder="New password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    <input
+                      type="password"
+                      placeholder="Confirm new password"
+                      value={newPasswordConfirm}
+                      onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    <button
+                      onClick={() => updatePasswordMutation.mutate()}
+                      disabled={updatePasswordMutation.isPending}
+                      className="px-4 py-2 border border-border text-text-primary rounded-lg hover:bg-bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {updatePasswordMutation.isPending ? "Updating..." : "Update Password"}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -405,7 +562,7 @@ const Settings: React.FC = () => {
                     <span className="sr-only">Toggle notifications</span>
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
-                        notifications ? "translate-x-6" : "translate-x-1"
+                        notifications ? "translate-x-2" : "translate-x-[-10px]"
                       }`}
                     ></span>
                   </button>
@@ -432,8 +589,8 @@ const Settings: React.FC = () => {
                   >
                     <span className="sr-only">Toggle auto updates</span>
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
-                        autoUpdates ? "translate-x-6" : "translate-x-1"
+                      className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform bg-white ${
+                        autoUpdates ? "translate-x-2" : "translate-x-[-10px]"
                       }`}
                     />
                   </button>
@@ -449,12 +606,7 @@ const Settings: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {darkMode ? (
-                      <Moon className="h-5 w-5 text-text-tertiary" />
-                    ) : (
-                      <Sun className="h-5 w-5 text-warning" />
-                    )}
-                    <ThemeToggle />
+                    <ThemeToggleCompact />
                   </div>
                 </div>
               </div>
@@ -594,9 +746,10 @@ const Settings: React.FC = () => {
 
               <button
                 onClick={handleSave}
+                disabled={saveWorkspaceSettingsMutation.isPending}
                 className="w-full mt-6 px-4 py-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
               >
-                Save Changes
+                {saveWorkspaceSettingsMutation.isPending ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </div>
