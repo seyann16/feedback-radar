@@ -102,9 +102,7 @@ const App: React.FC = () => {
           </Routes>
         </Router>
       </ThemeProvider>
-
-      {/* React Query Dev Tools for Development Only */}
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+      
     </QueryClientProvider>
     </ErrorBoundary>
   );

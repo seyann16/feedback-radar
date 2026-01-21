@@ -27,9 +27,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   compact = false,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
-  // isUploading = the HTTP upload request in-flight
   const [isUploading, setIsUploading] = useState(false);
-  // isProcessing = backend job is running; drives polling + UI state
   const [isProcessing, setIsProcessing] = useState(false);
   const [preview, setPreview] = useState<CSVPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,16 +39,13 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
   const queryClient = useQueryClient();
 
-  // Poll for upload status when csvUploadId is set
   const { status: uploadStatus } = useCsvUploadStatus({
     csvUploadId,
     enabled: !!csvUploadId && isProcessing,
     pollInterval: 2000,
     onStatusChange: (status) => {
-      // Handle status change notifications
       const stage = status.stage;
       
-      // Only notify if stage changed
       if (stage !== lastNotifiedStage) {
         setLastNotifiedStage(stage);
         
@@ -88,11 +83,9 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             });
             break;
           case 'completed':
-            // Invalidate all dashboard queries to refresh data automatically
             queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
             queryClient.invalidateQueries({ queryKey: ["dashboard-themes"] });
             queryClient.invalidateQueries({ queryKey: ["sentiment-trend"] });
-            // Refresh feedback list pages too (no manual refresh)
             queryClient.invalidateQueries({ queryKey: ["feedback"] });
             
             addToast({
@@ -105,7 +98,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             setCsvUploadId(null);
             setLastNotifiedStage(null);
             fetchWorkspaces().catch(() => {
-              // non-blocking
             });
             break;
           case 'failed':
@@ -122,10 +114,8 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         }
       }
 
-      // Show progress updates for processing stages (only at major milestones)
       if (status.status === 'processing' && status.total_rows > 0 && status.stage === 'analyzing_sentiment') {
         const progress = Math.floor(status.progress);
-        // Notify at 25%, 50%, 75% milestones (only once per milestone)
         const milestones = [25, 50, 75];
         const currentMilestone = milestones.find(m => progress >= m && (progress - status.progress) < 1);
         
@@ -154,7 +144,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     Papa.parse(file, {
       header: false,
       skipEmptyLines: true,
-      preview: 6, // Preview first 5 rows + header
+      preview: 6,
       complete: onComplete,
       error: (error: any) => {
         setError(`CSV parsing error: ${error.message}`);
@@ -166,7 +156,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     setError(null);
     setIsDragging(false);
 
-    // Handle rejected files
     if (rejectedFiles.length > 0) {
       const rejection = rejectedFiles[0];
       if (rejection.errors[0].code === "file-too-large") {
@@ -186,10 +175,9 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
       return;
     }
 
-    // Parse and preview CSV
     parseCSV(file, (results) => {
       const headers = results.data[0] || [];
-      const rows = results.data.slice(1, 6); // First 5 rows
+      const rows = results.data.slice(1, 6);
 
       setPreview({
         headers,
@@ -218,7 +206,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
   const handleUpload = async () => {
     if (!preview || !currentWorkspace || !selectedFile) return;
 
-    // Smart quota check: Warn user if they don't have enough quota
     if (currentWorkspace.quota_summary) {
       const requiredQuota = preview.rowCount;
       const dailyRemaining = currentWorkspace.quota_summary.daily.remaining;
@@ -246,7 +233,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         return;
       }
 
-      // Warn if approaching limit (80% or more)
       if (requiredQuota > availableQuota * 0.2) {
         addToast({
           type: "info",
@@ -265,9 +251,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
     formData.append("csv_file", selectedFile);
 
     try {
-      const response = await axiosInstance.post(`/workspaces/${currentWorkspace.id}/upload-csv`, formData
-        // Note: Do not set Content-Type manually - axios sets it automatically with boundary for FormData
-      );
+      const response = await axiosInstance.post(`/workspaces/${currentWorkspace.id}/upload-csv`, formData);
 
       const uploadId = response.data.csv_upload_id;
 
@@ -282,7 +266,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
           duration: 4000,
         });
       } else {
-        // Fallback for backwards compatibility
         const jobId = response.data.job_id;
         addToast({
           type: "success",
@@ -293,17 +276,13 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         onUploadSuccess?.(jobId);
       }
 
-      // Refresh workspace quota numbers (ai_calls_today / daily_limit)
       fetchWorkspaces().catch(() => {
-        // non-blocking
       });
 
-      // Reset preview
       setPreview(null);
     } catch (error: any) {
       let errorMessage = "Upload failed";
       
-      // Handle validation errors from Laravel
       if (error.response?.data?.errors) {
         const errors = error.response.data.errors;
         const errorMessages = Object.values(errors).flat();
@@ -371,7 +350,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
 
   return (
     <div className="w-full">
-      {/* Drop Zone */}
       <div
         {...getRootProps()}
         className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all ${
@@ -420,7 +398,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         </div>
       </div>
 
-      {/* Error Display */}
       {error && (
         <div className="mt-6 p-6 bg-error-light border border-border rounded-lg flex items-start gap-4">
           <AlertCircle className="h-5 w-5 text-error shrink-0 mt-0.5" />
@@ -439,10 +416,8 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         </div>
       )}
 
-      {/* CSV Preview */}
       {preview && (
         <div className="mt-6 bg-surface border border-border rounded-lg">
-          {/* Preview Header */}
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
               <FileText className="h-6 w-6 text-primary" />
@@ -470,7 +445,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             </button>
           </div>
 
-          {/* Preview Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -514,9 +488,7 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
             </table>
           </div>
 
-          {/* Preview Footer */}
           <div className="px-6 py-4 bg-bg-secondary border-t border-border">
-            {/* Processing Status */}
             {isProcessing && uploadStatus && (
               <div className="mb-4 space-y-2">
                 <div className="flex items-center justify-between text-sm">
@@ -587,7 +559,6 @@ const CSVUploadZone: React.FC<CSVUploadZoneProps> = ({
         </div>
       )}
 
-      {/* Instructions */}
       {!preview && !error && (
         <div className="mt-6 p-6 bg-bg-secondary border border-border rounded-lg">
           <h4 className="font-medium text-text-primary mb-4">
