@@ -5,7 +5,7 @@ import { useFeedbackInfiniteQuery, FeedbackFilters } from "../hooks/useFeedbackI
 import FeedbackSearch from "../components/feedback/FeedbackSearch";
 import VirtualizedFeedbackList from "../components/feedback/VirtualizedFeedbackList";
 import AnalysisDetails from "../components/feedback/AnalysisDetails";
-import { MessageSquare, AlertCircle, Layers, Loader2 } from "lucide-react";
+import { MessageSquare, AlertCircle, Layers } from "lucide-react";
 
 const Feedback = () => {
   const currentWorkspace = useWorkspaceStore((state) => state.currentWorkspace);
@@ -22,8 +22,6 @@ const Feedback = () => {
   const {
     allFeedbackItems,
     error: apiError,
-    isLoading,
-    isFetchingNextPage,
   } = useFeedbackInfiniteQuery({
     workspaceId: currentWorkspace?.id || 0,
     filters,

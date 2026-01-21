@@ -1,8 +1,7 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   Settings as SettingsIcon,
   User,
   Bell,
@@ -10,10 +9,6 @@ import {
   CreditCard,
   Globe,
   Download,
-  Moon,
-  Sun,
-  Check,
-  X,
   Loader2,
 } from "lucide-react";
 import { useUIStore } from "../stores/useUIStore";
@@ -287,7 +282,6 @@ const Settings: React.FC = () => {
     });
   };
 
-  const currentPlan = billingInfo?.current_plan || 'free';
   const quotaSummary = billingInfo?.quota_summary;
   const subscription = billingInfo?.subscription;
 

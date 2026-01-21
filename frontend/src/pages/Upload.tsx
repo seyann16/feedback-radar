@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { HelpCircle, FileText, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import CSVUploadZone from "../components/CSVUploadZone";
 import { useUIStore } from "../stores/useUIStore";
@@ -29,7 +29,7 @@ const Upload: React.FC = () => {
   const { addToast } = useUIStore();
   const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
 
-  const handleUploadSuccess = (uploadId: string | number) => {
+  const handleUploadSuccess = (_uploadId: string | number) => {
     // The CSVUploadZone component now handles all notifications via status polling
     // This callback is kept for backwards compatibility
     // Refresh workspace quota display after upload
