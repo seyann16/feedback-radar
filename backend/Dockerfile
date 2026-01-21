@@ -12,14 +12,10 @@ ENV COMPOSER_ALLOW_SUPERUSER 1
 
 # Copy files
 COPY . /var/www/html
+COPY scripts/00-laravel-deploy.sh /var/www/html/scripts/00-laravel-deploy.sh
 
 # Install dependencies
 RUN composer install --no-dev --working-dir=/var/www/html
-
-# Laravel Optimizations
-RUN php artisan config:cache && \
-    php artisan route:cache && \
-    php artisan view:cache
 
 # Fix Permissions
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
