@@ -96,7 +96,6 @@ test('workspace scope does not apply to workspace model itself', function () {
     $userWorkspaces = $user->workspaces()->get();
 
     // Assert: Only workspace1 is returned
-    // Note: This tests that the pivot table query is also scoped
     expect($userWorkspaces)->toHaveCount(2)
         ->and($userWorkspaces->pluck('id')->toArray())->toContain($workspace1->id)
         ->and($userWorkspaces->pluck('id')->toArray())->toContain($workspace2->id);

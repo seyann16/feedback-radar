@@ -15,7 +15,6 @@ return new class extends Migration
     public function up(): void
     {
         // Add fulltext index for feedback search (MySQL 5.6+)
-        // Note: For PostgreSQL, use GIN index instead
         if (config('database.default') === 'mysql') {
             Schema::table('feedback_items', function (Blueprint $table) {
                 // Check if index already exists using raw SQL

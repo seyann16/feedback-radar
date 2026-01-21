@@ -387,7 +387,6 @@ class ProcessCsvJob implements ShouldQueue
      */
     private function sendQuotaExceededNotification(Workspace $workspace): void
     {
-        // TODO: Implement email/slack notification
         Log::warning('AI quota exceeded notification should be send', [
             'workspace_id' => $workspace->id,
             'workspace_name' => $workspace->name,

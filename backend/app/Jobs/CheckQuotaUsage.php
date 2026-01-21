@@ -31,8 +31,6 @@ class CheckQuotaUsage implements ShouldQueue
                 'ai_calls_today' => $workspace->ai_calls_today,
                 'percentage' => $percentage . '%',
             ]);
-
-            // TODO: Send notification to workspace owners
         }
 
         Log::info('Quota usage check completed', [
@@ -46,7 +44,5 @@ class CheckQuotaUsage implements ShouldQueue
      */
     private function sendQuotaWarning(Workspace $workspace, float $percentage): void
     {
-        // TODO: Implement email/slack notification
-        // To be done in day 27
     }
 }

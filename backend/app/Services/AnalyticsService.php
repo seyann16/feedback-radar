@@ -353,8 +353,6 @@ class AnalyticsService
         ];
 
         foreach ($patterns as $pattern) {
-            // Note: Cache::forget with wildcards may not work in all drivers
-            // In production, use cache tags if available
             Cache::forget($pattern);
         }
     }

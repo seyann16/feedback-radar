@@ -223,7 +223,7 @@ class AiService
             'HTTP-Referer' => config('app.url'), // Required by OpenRouter
             'X-Title' => 'Feedback Radar',
         ])
-        ->timeout(15) // Longer timeout for GPT
+        ->timeout(15)
         ->retry(1, 500) // One retry with 500ms delay
         ->post('https://openrouter.ai/api/v1/chat/completions', [
             'model' => self::OPENROUTER_MODEL,

@@ -204,7 +204,6 @@ class Workspace extends Model
     /**
      * Upgrade workspace to a specific plan.
      * Syncs with Paddle subscription if workspace has one.
-     * Note: Actual subscription changes should come from Paddle webhooks.
      * This method is for internal plan management.
      */
     public function upgradeToPlan(string $plan): bool

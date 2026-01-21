@@ -26,7 +26,6 @@ class RegisterResponse implements RegisterResponseContract
         // Create a 15-minute token (matching the sanctum config)
         $token = $user->createToken('auth_token', ['*'], now()->addMinutes(15))->plainTextToken;
     
-        // TODO: Create default workspace
         $workspace = null;
 
         return response()->json([

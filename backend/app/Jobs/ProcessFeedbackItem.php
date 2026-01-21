@@ -237,8 +237,6 @@ class ProcessFeedbackItem implements ShouldQueue
                 'error_message' => 'Job failed: ' . $exception->getMessage(),
             ]);
         }
-
-        // TODO: Send notification about failed job
     }
 
 }

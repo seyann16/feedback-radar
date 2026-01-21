@@ -102,9 +102,6 @@ class UploadController extends Controller
             ],
         ]);
 
-        // Execute CSV job IMMEDIATELY by calling handle() directly
-        // This bypasses the queue system entirely and ensures processing happens
-        // We do this in background to avoid blocking the HTTP response
         try {
             // Update status to processing
             $csvUpload->update(['status' => 'processing']);
@@ -112,10 +109,6 @@ class UploadController extends Controller
             // Create job instance
             $job = new ProcessCsvJob($filePath, $workspaceId, $user->id, $csvUpload->id);
             
-            // Execute job immediately by calling handle() directly
-            // This is the most reliable way to ensure jobs execute
-            // Note: This will block the request until processing completes
-            // For large files, consider using queue workers in production
             $job->handle();
             
             Log::info('CSV job executed successfully', [
