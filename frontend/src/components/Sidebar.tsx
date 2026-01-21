@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
 import { Link, useLocation } from 'react-router-dom';
-import WorkspaceSwitcher from './WorkspaceSwitcher';
 import { ThemeToggleCompact } from './ThemeToggle';
 
 const Sidebar: React.FC = () => {

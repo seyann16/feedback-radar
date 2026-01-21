@@ -1,10 +1,8 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
-  Search,
   Filter,
   X,
   ChevronDown,
-  Calendar,
   Tag,
   ThumbsUp,
   ThumbsDown,
@@ -22,7 +20,6 @@ import {
 } from "../../hooks/useFeedbackInfiniteQuery";
 
 interface FeedbackSearchProps {
-  workspaceId: number;
   feedbackItems: FeedbackItem[];
   onSearch?: (query: string) => void;
   onFilterChange?: (filters: SearchFilters) => void;
@@ -42,7 +39,6 @@ interface SearchFilters {
 }
 
 const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
-  workspaceId,
   feedbackItems,
   onSearch,
   onFilterChange,
@@ -71,7 +67,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     }>
   >([]);
 
-  const { searchResults, isSearching, search, clearSearch } = useFeedbackSearch(
+  const { isSearching, search, clearSearch } = useFeedbackSearch(
     feedbackItems,
     { keys: ["text", "themes.name"], threshold: 0.3 },
   );
@@ -95,7 +91,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
     >();
 
     feedbackItems.forEach((item) => {
-      item.themes?.forEach((theme) => {
+      item.themes?.forEach((theme: { id: number; name: string }) => {
         if (themeMap.has(theme.id)) {
           themeMap.get(theme.id)!.count++;
         } else {
@@ -137,7 +133,7 @@ const FeedbackSearch: React.FC<FeedbackSearchProps> = ({
   );
 
   const handleDateRangeSelect = useCallback(
-    (range: { start: Date; end: Date }) => {
+    (range: { start: Date | null; end: Date | null }) => {
       applyFilters({ dateRange: range });
     },
     [applyFilters],

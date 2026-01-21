@@ -16,7 +16,6 @@ import {
   Bar,
 } from "recharts";
 import {
-  Calendar,
   TrendingUp,
   BarChart as BarChartIcon,
   LineChart as LineChartIcon,
@@ -36,7 +35,7 @@ interface SentimentDataPoint {
 interface SentimentChartProps {
   workspaceId: number;
   days?: number;
-  chartType?: "line" | "area" | "bar" | "stacked";
+  chartType?: "line" | "area" | "bar";
   showControls?: boolean;
   height?: number;
 }
@@ -131,7 +130,7 @@ const SentimentChart: React.FC<SentimentChartProps> = ({
     };
   }, [trendData]);
 
-  const CustomToolTip = ({ active, payload, label }: any) => {
+  const CustomToolTip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (

@@ -8,7 +8,6 @@ import WorkspaceSwitcher from './WorkspaceSwitcher';
 import axiosInstance from "../lib/axiosInstance";
 import { useNotifications, useUnreadNotificationCount } from "../hooks/useNotifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { errorLogger } from "../lib/errorLogger";
 
 const TopBar: React.FC = () => {
   const { user, logout } = useAuthStore();

@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import { useUIStore } from "../stores/useUIStore";
 import { useFeedbackInfiniteQuery, FeedbackFilters } from "../hooks/useFeedbackInfiniteQuery";
 import FeedbackSearch from "../components/feedback/FeedbackSearch";
 import VirtualizedFeedbackList from "../components/feedback/VirtualizedFeedbackList";
 import AnalysisDetails from "../components/feedback/AnalysisDetails";
-import { MessageSquare, AlertCircle, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 
 const Feedback = () => {
   const currentWorkspace = useWorkspaceStore((state) => state.currentWorkspace);
@@ -88,7 +88,6 @@ const Feedback = () => {
 
           <div className="flex-none">
             <FeedbackSearch
-              workspaceId={currentWorkspace.id}
               feedbackItems={allFeedbackItems}
               onFilterChange={handleFilterChange}
             />

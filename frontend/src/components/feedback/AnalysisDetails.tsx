@@ -1,10 +1,9 @@
 import React from "react";
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  Minus, 
-  Calendar, 
-  Tag, 
+import {
+  TrendingUp,
+  Minus,
+  Calendar,
+  Tag,
   BarChart3,
   AlertCircle,
   CheckCircle2,

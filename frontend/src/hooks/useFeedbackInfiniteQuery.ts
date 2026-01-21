@@ -10,7 +10,7 @@ export interface FeedbackFilters {
   dateRange?: { start: Date | null; end: Date | null };
 }
 
-interface FeedbackItem {
+export interface FeedbackItem {
   id: number;
   text: string;
   sentiment: "positive" | "negative" | "neutral";

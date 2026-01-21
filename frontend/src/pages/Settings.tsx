@@ -55,7 +55,7 @@ interface BillingInfo {
 const Settings: React.FC = () => {
   const { darkMode, addToast } = useUIStore();
   const { user } = useAuthStore();
-  const { currentWorkspace, fetchWorkspaces, updateWorkspace } = useWorkspaceStore();
+  const { currentWorkspace, fetchWorkspaces } = useWorkspaceStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const workspaceSettings = useMemo(() => currentWorkspace?.settings ?? {}, [currentWorkspace]);

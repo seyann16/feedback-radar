@@ -20,7 +20,6 @@ import {
 import {
   TrendingUp,
   Calendar,
-  Clock,
   Upload,
   Activity,
   Filter,
@@ -31,7 +30,7 @@ import {
 import { useWorkspaceStore } from "../stores/useWorkspaceStore";
 import { useUIStore } from "../stores/useUIStore";
 import axiosInstance from "../lib/axiosInstance";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
 import { downloadFile } from "../lib/download";
 import SectionErrorBoundary from "../components/SectionErrorBoundary";
 
@@ -373,7 +372,7 @@ const Analytics: React.FC = () => {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percentage }) => `${name}: ${percentage}%`}
+                  label={({ name, payload }) => `${name}: ${payload.percentage}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
@@ -389,9 +388,9 @@ const Analytics: React.FC = () => {
                     borderRadius: "8px",
                     color: "var(--color-text-primary)",
                   }}
-                  formatter={(value: number, name: string, props: any) => [
-                    `${value} (${props.payload.percentage}%)`,
-                    name,
+                  formatter={(value: number | undefined, name: string | undefined, props: any) => [
+                    `${value || 0} (${props.payload.percentage}%)`,
+                    name || '',
                   ]}
                 />
               </PieChart>

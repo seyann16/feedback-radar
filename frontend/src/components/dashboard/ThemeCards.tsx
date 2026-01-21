@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import {
   TrendingUp,
   TrendingDown,
-  Minus,
   MoreVertical,
   Filter,
 } from "lucide-react";

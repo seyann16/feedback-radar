@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   Eye,
-  EyeOff,
   Volume2,
   Contrast,
   Type,
   HelpCircle,
   X,
-  Check,
 } from "lucide-react";
 
 export const AccessibilityToolbar: React.FC = () => {
