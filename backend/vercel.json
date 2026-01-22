@@ -2,17 +2,11 @@
     "version": 2,
     "framework": null,
     "functions": {
-        "api/*.php": {
-            "runtime": "vercel-php@0.7.2"
-        },
-        "public/index.php": {
+        "api/index.php": {
             "runtime": "vercel-php@0.7.2"
         }
     },
-    "routes": [
-        { "src": "/(.*)", "dest": "/api/index.php" }
-    ],
-    "outputDirectory": "public",
+    "routes": [{ "src": "/(.*)", "dest": "/api/index.php" }],
     "env": {
         "APP_ENV": "production",
         "APP_DEBUG": "false",
