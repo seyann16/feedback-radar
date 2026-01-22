@@ -4,7 +4,7 @@ import { env } from "./env";
 
 // Create axios instance with base URL
 const axiosInstance = axios.create({
-  baseURL: env.VITE_API_URL,
+  baseURL: env.VITE_API_URL || "https://feedback-radar-five.vercel.app",
   timeout: 30000, // 30 seconds timeout for all requests
   headers: {
     'Content-Type': 'application/json',
